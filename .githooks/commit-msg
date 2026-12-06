@@ -1,0 +1,2 @@
+#!/bin/sh
+exec mise exec -- hk run commit-msg --from-hook "$@"

@@ -1,0 +1,29 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+hooks {
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] = Builtins.check_conventional_commit
+    }
+  }
+  ["pre-commit"] {
+    stash = "git"
+    steps {
+      ["eslint"] {
+        glob = List("**/*.js", "**/*.ts", "**/*.svelte")
+        check = "npm exec -- eslint --max-warnings 0 --no-warn-ignored -- {{files}}"
+      }
+      ["secrets"] {
+        check = "betterleaks git --pre-commit --staged --redact=100"
+      }
+    }
+  }
+  ["pre-push"] {
+    steps {
+      ["check"] {
+        check = "mise run check"
+      }
+    }
+  }
+}
