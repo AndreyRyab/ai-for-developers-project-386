@@ -21,11 +21,11 @@ Every meeting type requires a title, description, and duration.
 
 ### Calendar owner
 
-The owner can add meeting types from the main page. Editing working hours and viewing all scheduled meetings are planned for a later version.
+The owner sets their availability by choosing a time zone and one or more working periods. They can also add meeting types and view all scheduled meetings.
 
 ### Booking a meeting
 
-The main page shows weekdays in the next 14 calendar days, with working hours of 09:00–18:00 UTC. Available starts run back to back at the selected meeting type’s duration, starting at opening time or the exact end of a scheduled meeting. To book a meeting, choose a start time, enter a title and description, and confirm the booking.
+For each available date in the next 14 days, users can see available start times in 15-minute increments. To book a meeting, choose a start time, enter a title and description, and confirm the booking.
 
 Meetings cannot start in the past or overlap another meeting. If one meeting ends at 10:30, the next can start at 10:30.
 
@@ -58,7 +58,7 @@ Use `feat` for features and `fix` for bug fixes. Other accepted types are `build
 
 ## Usage
 
-Run `mise run dev` to start Fastify and Vite as background daemons. Open the local URL printed by Vite. Mise assigns ports per checkout so multiple worktrees can run at once. The main page opens on the 15-minute Short session. Choose a meeting type, expand a working date, and select a time to book. Use **Create a new meeting type** to offer another duration.
+Run `mise run dev` to start Fastify and Vite as background daemons. Open the local URL printed by Vite. Mise assigns ports per checkout so multiple worktrees can run at once. The starter page calls `GET /api/health` through the generated SDK and displays the connection status.
 
 | Command | Purpose |
 | --- | --- |
@@ -66,14 +66,14 @@ Run `mise run dev` to start Fastify and Vite as background daemons. Open the loc
 | `mise daemons logs web` | Read Vite's output. Use `api` for Fastify's output. |
 | `mise daemons stop` | Stop both development servers. |
 | `mise run generate` | Compile `spec/main.tsp` to `spec/generated/openapi.yaml` and regenerate the client in `web/src/sdk/`. Run after editing the contract. |
-| `mise run test` | Run HTTP tests for startup, availability, meeting types, and booking conflicts. |
+| `mise run test` | Start the API on a temporary port, check its health response, and close it. |
 | `mise run check` | Run ESLint, type checks, the startup smoke test, generation checks, OpenAPI and workflow linting, a Git history secret scan, and a dependency vulnerability scan. |
 | `mise run build` | Type-check both apps and build the web app into `web/dist/`. |
 | `mise exec -- npx shadcn-svelte add <component>` | Add a UI component to `web/src/lib/components/ui/` from the repository root. |
 
 The Quality gates workflow runs the same command on pull requests, pushes to `main`, and every Monday. The OSV scan requires network access and includes development dependencies from `package-lock.json`. The generation check uses a temporary directory and compares both generated outputs with the working tree.
 
-## Booking scenarios
+## Planned booking scenarios
 
 ### Scenario 1 — The owner creates a meeting type
 
