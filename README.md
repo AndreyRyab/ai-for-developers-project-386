@@ -58,7 +58,7 @@ Use `feat` for features and `fix` for bug fixes. Other accepted types are `build
 
 ## Usage
 
-Run `mise run dev` to start Fastify and Vite as background daemons. Open the local URL printed by Vite. Mise assigns ports per checkout so multiple worktrees can run at once. The starter page calls `GET /api/health` through the generated SDK and displays the connection status.
+Run `mise run dev` to start Fastify and Vite as background daemons. Open the local URL printed by Vite. Mise assigns ports per checkout so multiple worktrees can run at once. The main page displays the API connection status and introduces Call Calendar. Choose **Go as a calendar owner** or **Go as a visitor** to open the corresponding placeholder page.
 
 | Command | Purpose |
 | --- | --- |
@@ -77,13 +77,13 @@ The Quality gates workflow runs the same command on pull requests, pushes to `ma
 
 ### Scenario 1 — The owner creates a meeting type
 
-1. Open the main page and click **Create a new meeting type**. A dialog opens.
+1. From the main page, choose **Go as a calendar owner**, then click **Create a new meeting type**. A dialog opens.
 2. Enter the title, description, and duration, then click **Create**.
 3. The new meeting type appears in the list of meeting types.
 
-### Scenario 2 — A user books a slot
+### Scenario 2 — A visitor books a slot
 
-1. Open the application to see the available slots grouped by date.
+1. From the main page, choose **Go as a visitor** to see the available slots grouped by date.
 2. Click the card for the desired slot. A booking dialog opens.
 3. Enter the meeting title and description, then submit the form.
 4. A success message confirms the booking. The selected slot now appears as occupied.
