@@ -81,7 +81,7 @@ The Quality gates workflow runs the same command on pull requests, pushes to `ma
 2. Enter the title, description, and duration, then click **Create**.
 3. The new meeting type appears in the list of meeting types.
 
-### Scenario 2 — A user books a slot
+### Scenario 2 — A visitor books a slot
 
 1. From the main page, choose **Go as a visitor** to see the available slots grouped by date.
 2. Click the card for the desired slot. A booking dialog opens.
