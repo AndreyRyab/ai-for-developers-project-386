@@ -33,3 +33,17 @@ Place Vitest tests beside the code as `*.test.ts`. Follow `api/app.test.ts` for 
 Earlier commit subjects use imperative verbs such as “Add” and “Remove.” Write Conventional Commit messages such as `fix(api): handle an empty response` or `test: cover app startup`. The commit-message hook enforces this format.
 
 In the pull request, describe the behavior change and how you verified it. Link a related issue when one exists. The Quality gates workflow runs `mise run check` on pull requests.
+
+## Agent skills
+
+### Issue tracker
+
+Track tickets and specs in GitHub Issues. See [issue tracker conventions](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+When triaging an issue, use the [triage label mapping](docs/agents/triage-labels.md).
+
+### Domain docs
+
+Call Calendar has one booking domain. When exploring it, follow the [glossary and ADR conventions](docs/agents/domain.md).
