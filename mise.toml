@@ -1,0 +1,48 @@
+[settings]
+experimental = true
+
+[tools]
+node = "26.13.1"
+hk = "2.15.0"
+pitchfork = "2.37.0"
+"github:betterleaks/betterleaks" = "1.10.1"
+jactionlint = "2.7.1"
+osv-scanner = "2.7.1"
+"github:daveshanley/vacuum" = "0.43.0"
+
+[daemons.api]
+run = "PORT=$API_PORT npm run dev:api"
+port = { auto = true, base = 3000 }
+ready_cmd = "curl -fsS http://127.0.0.1:$API_PORT/api/health"
+
+[daemons.web]
+run = "PORT=$API_PORT npm run dev:web -- --host 127.0.0.1 --port $WEB_PORT --strictPort"
+port = { auto = true, base = 5173 }
+depends = ["api"]
+ready_cmd = "curl -fsS http://127.0.0.1:$WEB_PORT/api/health"
+
+[tasks]
+setup = { run = ["npm ci", "git config --local core.hooksPath .githooks"] }
+dev = "mise daemons start"
+generate = "npm run generate"
+build = "npm run build"
+test = "npm test"
+
+[tasks.check]
+description = "Run the application, generated API, workflow, secret, and dependency checks"
+run = [
+  "bash scripts/check-commit-messages.sh",
+  "npm run check",
+  "bash scripts/check-generated.sh",
+  "vacuum lint --details --fail-severity warn spec/generated/openapi.yaml",
+  "jactionlint --strict-exit .github/workflows/quality.yml",
+  "betterleaks git --redact=100 --log-opts=--all",
+  '''
+  # Scope the temporary tar exception to the exact dependency tree reviewed.
+  set -- osv-scanner scan source --lockfile=package-lock.json
+  if [ "$(git hash-object package-lock.json)" = "9fb9e5f190b5b7a652418bb2fcfbc948783e25b4" ]; then
+    set -- "$@" --config=scripts/osv-typespec-tar.toml
+  fi
+  "$@"
+  ''',
+]

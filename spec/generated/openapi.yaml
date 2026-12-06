@@ -1,0 +1,44 @@
+openapi: 3.1.0
+info:
+  title: Call Calendar API
+  description: Provides the HTTP endpoints used by the Call Calendar web app.
+  version: 0.0.0
+tags:
+  - name: Health
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      description: Reports whether the API is ready to answer HTTP requests.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+      tags:
+        - Health
+components:
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+          examples:
+            - ok
+      description: Result of the API startup health check.
+      examples:
+        - status: ok
+servers:
+  - url: /
+    description: Current origin
+    variables: {}

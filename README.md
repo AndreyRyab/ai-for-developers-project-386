@@ -31,18 +31,49 @@ Meetings cannot start in the past or overlap another meeting. If one meeting end
 
 ## Technology stack
 
-- Miscellaneous
+- Fastify and TypeScript for the API
+- Svelte, TypeScript, and Vite for the web app, with shadcn-svelte components and Tailwind CSS
+- TypeSpec for the HTTP contract, OpenAPI 3.1 for the generated specification, and Hey API for the TypeScript SDK
+- Vitest for the startup smoke test
 
 ## Installation
 
-<!-- Describe how to clone the repository, install dependencies, and set environment variables. -->
+Install [mise](https://mise.jdx.dev/getting-started.html) to use the project's pinned versions of Node.js, hk, and Pitchfork.
 
 ```bash
 git clone https://github.com/AndreyRyab/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+mise trust
+mise install
+mise run setup
 ```
 
+`mise run setup` installs npm dependencies and enables the repository's hk hooks. Before commit, hk lints staged JavaScript, TypeScript, and Svelte files and scans staged content for secrets. Before push, it runs `mise run check`.
+
+## Commit messages
+
+Use Conventional Commits for new commits. Write `type: description` or add a scope, as in `feat(api): add a health endpoint` and `fix(web): show the API connection status`. Use `!` before the colon or a `BREAKING CHANGE:` footer for a breaking change. [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+
+Use `feat` for features and `fix` for bug fixes. Other accepted types are `build`, `chore`, `ci`, `docs`, `perf`, `refactor`, `revert`, `style`, and `test`. The hk commit-message hook checks the message locally. The full quality gate checks non-merge commits whose tree contains the hook.
+
 ## Usage
+
+Run `mise run dev` to start Fastify and Vite as background daemons. Open the local URL printed by Vite. Mise assigns ports per checkout so multiple worktrees can run at once. The starter page calls `GET /api/health` through the generated SDK and displays the connection status.
+
+| Command | Purpose |
+| --- | --- |
+| `mise daemons status` | Show the API and frontend status and ports. |
+| `mise daemons logs web` | Read Vite's output. Use `api` for Fastify's output. |
+| `mise daemons stop` | Stop both development servers. |
+| `mise run generate` | Compile `spec/main.tsp` to `spec/generated/openapi.yaml` and regenerate the client in `web/src/sdk/`. Run after editing the contract. |
+| `mise run test` | Start the API on a temporary port, check its health response, and close it. |
+| `mise run check` | Run ESLint, type checks, the startup smoke test, generation checks, OpenAPI and workflow linting, a Git history secret scan, and a dependency vulnerability scan. |
+| `mise run build` | Type-check both apps and build the web app into `web/dist/`. |
+| `mise exec -- npx shadcn-svelte add <component>` | Add a UI component to `web/src/lib/components/ui/` from the repository root. |
+
+The Quality gates workflow runs the same command on pull requests, pushes to `main`, and every Monday. The OSV scan requires network access and includes development dependencies from `package-lock.json`. The generation check uses a temporary directory and compares both generated outputs with the working tree.
+
+## Planned booking scenarios
 
 ### Scenario 1 — The owner creates a meeting type
 

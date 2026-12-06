@@ -1,26 +1,35 @@
 # Repository Guidelines
 
-## Project structure
+## Project Structure
 
-This Hexlet training project is a calendar booking service. Start with the root `README.md`. It links to a demo of the expected booking behavior and contains the installation and usage sections contributors should maintain. The repository currently contains the project brief and CI configuration. Application source, local tests, and assets have yet to be added.
+Call Calendar pairs a Fastify API with a Svelte frontend. Define routes in `api/app.ts` so tests can create an app without running the entry point, `api/server.ts`. The frontend starts in `web/src/main.ts`. Edit the main view in `web/src/App.svelte`, shared UI components in `web/src/lib/components/ui/`, and global styles in `web/src/app.css`.
 
-## Local development and coding style
+Call the generated SDK from the frontend, following the `getHealth` example in `App.svelte`.
 
-To get a working copy, run:
+## Development Commands
 
-```sh
-git clone https://github.com/AndreyRyab/ai-for-developers-project-386.git
-cd ai-for-developers-project-386
-```
+Run these commands from the repository root.
 
-The project has no configured build, start, lint, or local test command. When introducing the application, document the dependency installation and exact commands in `README.md` so another contributor can run it from a fresh clone.
+- On first checkout, run `mise trust`, `mise install`, then `mise run setup` to install pinned tools, npm dependencies, and Git hooks.
+- `mise run dev` starts Fastify and Vite in the background. Use `mise daemons logs web` to find this checkout’s URL and `mise daemons stop` to stop both servers.
+- `mise run build` type-checks both apps and builds the frontend into `web/dist/`.
 
-Follow the existing Markdown heading structure when editing the root README. Use fenced shell blocks for runnable examples. When choosing the implementation language, establish its formatting and naming conventions alongside the first source files.
+## Repository Checks
+
+- Run `mise run check` before marking a change complete. Report any failing gate. The dependency scan needs network access.
+- Edit the API contract in `spec/main.tsp`, run `mise run generate`, and include the generated files in the same change. The generation check compares `spec/generated/` and `web/src/sdk/` with freshly generated output.
+- Fix lint and security findings at their source. Any exception requires human approval, a narrow scope, and a documented reason. Give each security exception a review date.
+
+## Coding Style
+
+Follow the handwritten TypeScript files by using ES module imports, two-space indentation, single quotes, and semicolons. Use camelCase for functions such as `createApp`. Run `npm run lint` to check JavaScript, TypeScript, and Svelte files. ESLint treats warnings as failures.
 
 ## Testing
 
-After you complete the tasks in the Hexlet interface, push a commit to trigger `hexlet-check`. Open the status badge in the root README to inspect the GitHub Actions run. See `.github/workflows/README.md` for the activation instructions. Preserve the generated `.github/workflows/hexlet-check.yml` file and the repository name so the course integration continues to work.
+Place Vitest tests beside the code as `*.test.ts`. Follow `api/app.test.ts` for HTTP tests. Listen on port `0`, assert the response status and body, and close the app in `finally`. Run the suite with `mise run test`. The suite has no configured coverage threshold.
 
-## Commits and pull requests
+## Commits and Pull Requests
 
-Use a short, imperative commit subject that names the change. Existing examples include `Add README.md` and `Add hexlet-check.yml`. In a pull request, describe the change and how you verified it. For booking behavior, refer to the relevant part of the demonstration linked in the README.
+Earlier commit subjects use imperative verbs such as “Add” and “Remove.” Write Conventional Commit messages such as `fix(api): handle an empty response` or `test: cover app startup`. The commit-message hook enforces this format.
+
+In the pull request, describe the behavior change and how you verified it. Link a related issue when one exists. The Quality gates workflow runs `mise run check` on pull requests.
