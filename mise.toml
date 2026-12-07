@@ -37,12 +37,5 @@ run = [
   "vacuum lint --details --fail-severity warn spec/generated/openapi.yaml",
   "jactionlint --strict-exit .github/workflows/quality.yml",
   "betterleaks git --redact=100 --log-opts=--all",
-  '''
-  # Scope the temporary tar exception to the exact dependency tree reviewed.
-  set -- osv-scanner scan source --lockfile=package-lock.json
-  if [ "$(git hash-object package-lock.json)" = "9fb9e5f190b5b7a652418bb2fcfbc948783e25b4" ]; then
-    set -- "$@" --config=scripts/osv-typespec-tar.toml
-  fi
-  "$@"
-  ''',
+  "osv-scanner scan source --lockfile=package-lock.json",
 ]
