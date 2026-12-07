@@ -21,13 +21,11 @@ Every meeting type requires a title, description, and duration.
 
 ### Calendar owner
 
-The owner sets their availability by choosing a time zone and one or more working periods. They can also add meeting types and view all scheduled meetings.
+The owner is available Monday through Friday, 09:00–18:00. On the owner’s first visit, the calendar adopts their device’s time zone and keeps it when they travel. Both the working hours and the calendar’s time zone are fixed for this release. The owner can add meeting types and view upcoming meetings for today and the following 13 days.
 
 ### Booking a meeting
 
-For each available date in the next 14 days, users can see available start times in 15-minute increments. To book a meeting, choose a start time, enter a title and description, and confirm the booking.
-
-Meetings cannot start in the past or overlap another meeting. If one meeting ends at 10:30, the next can start at 10:30.
+Visitors can book a meeting for today or any of the following 13 dates in the calendar’s base time zone. Start times are spaced 15 minutes apart. The full meeting must fit within working hours and be free of bookings. If one meeting ends at 10:30, the next can start at 10:30.
 
 ## Technology stack
 
@@ -83,10 +81,12 @@ The Quality gates workflow runs the same command on pull requests, pushes to `ma
 
 ### Scenario 2 — A visitor books a slot
 
-1. From the main page, choose **Go as a visitor** to see the available slots grouped by date.
-2. Click the card for the desired slot. A booking dialog opens.
-3. Enter the meeting title and description, then submit the form.
-4. A success message confirms the booking. The selected slot now appears as occupied.
+1. Choose **Go as a visitor**. Once the owner has opened the calendar for the first time, the page shows slots for **Short session**, grouped by date. Choose another meeting type to see the times that fit its duration.
+2. Choose a slot. The dialog shows the meeting type, date, start and end times, and calendar time zone.
+3. Enter a title and description, then confirm. If the start time has passed or another visitor booked an overlapping interval, choose a new slot. The form keeps your text.
+4. After confirmation, the page stays on the selected date and meeting type. The confirmation shows the booked date, time range, and time zone. Other visitors see the interval as **Occupied**. Your title and description stay private.
+
+See the [visitor workflow specification](https://github.com/AndreyRyab/ai-for-developers-project-386/issues/16) for the full booking and availability rules.
 
 <!-- Add examples of how to run the service and an asciinema recording for prospective employers to review. -->
 

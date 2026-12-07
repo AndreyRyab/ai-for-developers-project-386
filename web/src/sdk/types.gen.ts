@@ -5,11 +5,272 @@ export type ClientOptions = {
 };
 
 /**
+ * One local date with at least one slot or occupied interval.
+ */
+export type AvailabilityDay = {
+    date: string;
+    /**
+     * Current or future quarter-hour starts whose full meeting duration fits within working hours and is free.
+     */
+    slots: Array<TimeInterval>;
+    /**
+     * Ongoing and upcoming bookings of any meeting type. Only their time ranges are public.
+     */
+    occupied: Array<TimeInterval>;
+};
+
+/**
+ * The reserved time range and the zone in which the visitor sees the confirmation.
+ */
+export type BookingConfirmation = {
+    start: string;
+    end: string;
+    baseTimeZone: TimeZone;
+};
+
+/**
+ * The calendar state that prevented confirmation.
+ */
+export type BookingConflict = {
+    code: 'calendar-not-ready' | 'start-in-past' | 'overlapping-booking';
+};
+
+/**
+ * The calendar uses this zone for dates, meeting times, and Monday–Friday 09:00–18:00 working hours.
+ */
+export type Calendar = {
+    baseTimeZone: TimeZone;
+};
+
+/**
+ * Explains why a calendar request failed.
+ */
+export type CalendarError = {
+    message: string;
+};
+
+/**
+ * The time zone reported by the calendar owner's device on this visit.
+ */
+export type CalendarInitialization = {
+    deviceTimeZone: TimeZone;
+};
+
+/**
  * Result of the API startup health check.
  */
 export type Health = {
     status: 'ok';
 };
+
+/**
+ * A meeting type offered by the calendar owner.
+ */
+export type MeetingType = {
+    id: string;
+    title: string;
+    description: string;
+    /**
+     * Length of the meeting in whole minutes.
+     */
+    durationMinutes: number;
+};
+
+/**
+ * A message for each invalid field in the submitted meeting type.
+ */
+export type MeetingTypeValidationErrors = {
+    title?: string;
+    description?: string;
+    durationMinutes?: string;
+};
+
+/**
+ * A visitor's request to reserve a slot. The meeting type determines its duration.
+ */
+export type NewBooking = {
+    meetingTypeId: string;
+    start: string;
+    title: string;
+    description: string;
+};
+
+/**
+ * The details the calendar owner supplies when creating a meeting type.
+ */
+export type NewMeetingType = {
+    title: string;
+    description: string;
+    /**
+     * Length of the meeting in whole minutes.
+     */
+    durationMinutes: number;
+};
+
+/**
+ * One date in the calendar's base time zone, including weekends and dates with no meetings.
+ */
+export type ScheduleDay = {
+    date: string;
+    /**
+     * Meetings starting on this date, soonest first. A meeting leaves the list at its start instant.
+     */
+    meetings: Array<UpcomingMeeting>;
+};
+
+/**
+ * An interval in the calendar, including its start and excluding its end.
+ */
+export type TimeInterval = {
+    start: string;
+    end: string;
+};
+
+/**
+ * An IANA time zone identifier.
+ */
+export type TimeZone = string;
+
+/**
+ * A scheduled meeting on the calendar owner's upcoming meetings list.
+ */
+export type UpcomingMeeting = {
+    /**
+     * Title entered by the visitor when booking.
+     */
+    title: string;
+    start: string;
+    end: string;
+};
+
+/**
+ * Fourteen consecutive local dates in chronological order.
+ */
+export type UpcomingSchedule = [
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay,
+    ScheduleDay
+];
+
+/**
+ * Visitor availability for today and the following 13 dates in the calendar's base time zone.
+ */
+export type VisitorAvailability = {
+    baseTimeZone: TimeZone;
+    /**
+     * Qualifying dates in chronological order. An empty list means the window has no slots or occupied intervals.
+     */
+    days: Array<AvailabilityDay>;
+};
+
+export type GetAvailabilityData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The identifier returned by listMeetingTypes for the selected meeting type.
+         */
+        meetingTypeId: string;
+    };
+    url: '/api/availability';
+};
+
+export type GetAvailabilityErrors = {
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: CalendarError;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: CalendarError;
+};
+
+export type GetAvailabilityError = GetAvailabilityErrors[keyof GetAvailabilityErrors];
+
+export type GetAvailabilityResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: VisitorAvailability;
+};
+
+export type GetAvailabilityResponse = GetAvailabilityResponses[keyof GetAvailabilityResponses];
+
+export type ConfirmBookingData = {
+    /**
+     * The selected meeting type and start, with the visitor's private booking details.
+     */
+    body: NewBooking;
+    path?: never;
+    query?: never;
+    url: '/api/bookings';
+};
+
+export type ConfirmBookingErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: CalendarError;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: CalendarError;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: BookingConflict;
+};
+
+export type ConfirmBookingError = ConfirmBookingErrors[keyof ConfirmBookingErrors];
+
+export type ConfirmBookingResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: BookingConfirmation;
+};
+
+export type ConfirmBookingResponse = ConfirmBookingResponses[keyof ConfirmBookingResponses];
+
+export type InitializeCalendarData = {
+    /**
+     * The device time zone observed on this owner visit.
+     */
+    body: CalendarInitialization;
+    path?: never;
+    query?: never;
+    url: '/api/calendar';
+};
+
+export type InitializeCalendarErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: CalendarError;
+};
+
+export type InitializeCalendarError = InitializeCalendarErrors[keyof InitializeCalendarErrors];
+
+export type InitializeCalendarResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Calendar;
+};
+
+export type InitializeCalendarResponse = InitializeCalendarResponses[keyof InitializeCalendarResponses];
 
 export type GetHealthData = {
     body?: never;
@@ -26,3 +287,72 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ListMeetingTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/meeting-types';
+};
+
+export type ListMeetingTypesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<MeetingType>;
+};
+
+export type ListMeetingTypesResponse = ListMeetingTypesResponses[keyof ListMeetingTypesResponses];
+
+export type CreateMeetingTypeData = {
+    /**
+     * The title, description, and duration entered by the calendar owner.
+     */
+    body: NewMeetingType;
+    path?: never;
+    query?: never;
+    url: '/api/meeting-types';
+};
+
+export type CreateMeetingTypeErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: MeetingTypeValidationErrors;
+};
+
+export type CreateMeetingTypeError = CreateMeetingTypeErrors[keyof CreateMeetingTypeErrors];
+
+export type CreateMeetingTypeResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: MeetingType;
+};
+
+export type CreateMeetingTypeResponse = CreateMeetingTypeResponses[keyof CreateMeetingTypeResponses];
+
+export type ListUpcomingMeetingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/upcoming-meetings';
+};
+
+export type ListUpcomingMeetingsErrors = {
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: CalendarError;
+};
+
+export type ListUpcomingMeetingsError = ListUpcomingMeetingsErrors[keyof ListUpcomingMeetingsErrors];
+
+export type ListUpcomingMeetingsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: UpcomingSchedule;
+};
+
+export type ListUpcomingMeetingsResponse = ListUpcomingMeetingsResponses[keyof ListUpcomingMeetingsResponses];

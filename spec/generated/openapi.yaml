@@ -5,7 +5,109 @@ info:
   version: 0.0.0
 tags:
   - name: Health
+  - name: Calendar
+  - name: Meeting types
+  - name: Bookings
 paths:
+  /api/availability:
+    get:
+      operationId: getAvailability
+      description: Lists slots for the selected meeting type and occupied intervals. Returns 409 until the owner initializes the calendar. Reading availability creates no hold.
+      parameters:
+        - name: meetingTypeId
+          in: query
+          required: true
+          description: The identifier returned by listMeetingTypes for the selected meeting type.
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitorAvailability'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarError'
+      tags:
+        - Bookings
+  /api/bookings:
+    post:
+      operationId: confirmBooking
+      description: Confirms a booking atomically after rechecking the booking window, quarter-hour start, working hours, and full interval. The first confirmation wins an overlap. Adjacent intervals are allowed.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingConfirmation'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarError'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarError'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingConflict'
+      tags:
+        - Bookings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewBooking'
+        description: The selected meeting type and start, with the visitor's private booking details.
+  /api/calendar:
+    put:
+      operationId: initializeCalendar
+      description: On the first owner visit, store the device time zone. Every visit returns the original base time zone.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarError'
+      tags:
+        - Calendar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarInitialization'
+        description: The device time zone observed on this owner visit.
   /api/health:
     get:
       operationId: getHealth
@@ -22,8 +124,158 @@ paths:
                 status: ok
       tags:
         - Health
+  /api/meeting-types:
+    get:
+      operationId: listMeetingTypes
+      description: Lists all meeting types, initially Short session (15 minutes) and Long session (30 minutes).
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MeetingType'
+      tags:
+        - Meeting types
+    post:
+      operationId: createMeetingType
+      description: Saves a meeting type and returns it for immediate display in the owner's list.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingTypeValidationErrors'
+      tags:
+        - Meeting types
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewMeetingType'
+        description: The title, description, and duration entered by the calendar owner.
+  /api/upcoming-meetings:
+    get:
+      operationId: listUpcomingMeetings
+      description: Lists upcoming meetings for today and the following 13 dates in the base time zone. Returns 409 until the owner's first visit establishes that zone.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpcomingSchedule'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarError'
+      tags:
+        - Calendar
 components:
   schemas:
+    AvailabilityDay:
+      type: object
+      required:
+        - date
+        - slots
+        - occupied
+      properties:
+        date:
+          type: string
+          format: date
+          examples:
+            - '2026-12-07'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeInterval'
+          description: Current or future quarter-hour starts whose full meeting duration fits within working hours and is free.
+          examples:
+            - - start: '2026-12-07T09:00:00Z'
+                end: '2026-12-07T09:15:00Z'
+        occupied:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeInterval'
+          description: Ongoing and upcoming bookings of any meeting type. Only their time ranges are public.
+          examples:
+            - []
+      description: One local date with at least one slot or occupied interval.
+    BookingConfirmation:
+      type: object
+      required:
+        - start
+        - end
+        - baseTimeZone
+      properties:
+        start:
+          type: string
+          format: date-time
+          examples:
+            - '2026-12-07T09:00:00Z'
+        end:
+          type: string
+          format: date-time
+          examples:
+            - '2026-12-07T09:15:00Z'
+        baseTimeZone:
+          $ref: '#/components/schemas/TimeZone'
+      description: The reserved time range and the zone in which the visitor sees the confirmation.
+    BookingConflict:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          enum:
+            - calendar-not-ready
+            - start-in-past
+            - overlapping-booking
+          examples:
+            - overlapping-booking
+      description: The calendar state that prevented confirmation.
+    Calendar:
+      type: object
+      required:
+        - baseTimeZone
+      properties:
+        baseTimeZone:
+          $ref: '#/components/schemas/TimeZone'
+      description: The calendar uses this zone for dates, meeting times, and Monday–Friday 09:00–18:00 working hours.
+    CalendarError:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          examples:
+            - Unknown device time zone.
+      description: Explains why a calendar request failed.
+    CalendarInitialization:
+      type: object
+      required:
+        - deviceTimeZone
+      properties:
+        deviceTimeZone:
+          $ref: '#/components/schemas/TimeZone'
+      description: The time zone reported by the calendar owner's device on this visit.
     Health:
       type: object
       required:
@@ -38,6 +290,191 @@ components:
       description: Result of the API startup health check.
       examples:
         - status: ok
+    MeetingType:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          examples:
+            - portfolio-review
+        title:
+          type: string
+          pattern: \S
+          examples:
+            - Portfolio review
+        description:
+          type: string
+          pattern: \S
+          examples:
+            - Review a design portfolio
+        durationMinutes:
+          type: integer
+          minimum: 1
+          description: Length of the meeting in whole minutes.
+          examples:
+            - 20
+      description: A meeting type offered by the calendar owner.
+    MeetingTypeValidationErrors:
+      type: object
+      properties:
+        title:
+          type: string
+          examples:
+            - Enter a title.
+        description:
+          type: string
+          examples:
+            - Enter a description.
+        durationMinutes:
+          type: string
+          examples:
+            - Enter a positive whole number of minutes.
+      description: A message for each invalid field in the submitted meeting type.
+    NewBooking:
+      type: object
+      required:
+        - meetingTypeId
+        - start
+        - title
+        - description
+      properties:
+        meetingTypeId:
+          type: string
+          examples:
+            - short-session
+        start:
+          type: string
+          format: date-time
+          examples:
+            - '2026-12-07T09:00:00Z'
+        title:
+          type: string
+          pattern: \S
+          examples:
+            - Design review
+        description:
+          type: string
+          pattern: \S
+          examples:
+            - Review the proposed layout.
+      description: A visitor's request to reserve a slot. The meeting type determines its duration.
+    NewMeetingType:
+      type: object
+      required:
+        - title
+        - description
+        - durationMinutes
+      properties:
+        title:
+          type: string
+          pattern: \S
+          examples:
+            - Portfolio review
+        description:
+          type: string
+          pattern: \S
+          examples:
+            - Review a design portfolio
+        durationMinutes:
+          type: integer
+          minimum: 1
+          description: Length of the meeting in whole minutes.
+          examples:
+            - 20
+      description: The details the calendar owner supplies when creating a meeting type.
+    ScheduleDay:
+      type: object
+      required:
+        - date
+        - meetings
+      properties:
+        date:
+          type: string
+          format: date
+          examples:
+            - '2026-12-07'
+        meetings:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpcomingMeeting'
+          description: Meetings starting on this date, soonest first. A meeting leaves the list at its start instant.
+          examples:
+            - []
+      description: One date in the calendar's base time zone, including weekends and dates with no meetings.
+    TimeInterval:
+      type: object
+      required:
+        - start
+        - end
+      properties:
+        start:
+          type: string
+          format: date-time
+          examples:
+            - '2026-12-07T09:00:00Z'
+        end:
+          type: string
+          format: date-time
+          examples:
+            - '2026-12-07T09:15:00Z'
+      description: An interval in the calendar, including its start and excluding its end.
+    TimeZone:
+      type: string
+      description: An IANA time zone identifier.
+      examples:
+        - Europe/Belgrade
+    UpcomingMeeting:
+      type: object
+      required:
+        - title
+        - start
+        - end
+      properties:
+        title:
+          type: string
+          description: Title entered by the visitor when booking.
+          examples:
+            - Design review
+        start:
+          type: string
+          format: date-time
+          examples:
+            - '2026-12-07T09:00:00Z'
+        end:
+          type: string
+          format: date-time
+          examples:
+            - '2026-12-07T09:15:00Z'
+      description: A scheduled meeting on the calendar owner's upcoming meetings list.
+    UpcomingSchedule:
+      type: array
+      items:
+        $ref: '#/components/schemas/ScheduleDay'
+      minItems: 14
+      maxItems: 14
+      description: Fourteen consecutive local dates in chronological order.
+    VisitorAvailability:
+      type: object
+      required:
+        - baseTimeZone
+        - days
+      properties:
+        baseTimeZone:
+          $ref: '#/components/schemas/TimeZone'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityDay'
+          maxItems: 14
+          description: Qualifying dates in chronological order. An empty list means the window has no slots or occupied intervals.
+          examples:
+            - []
+      description: Visitor availability for today and the following 13 dates in the calendar's base time zone.
 servers:
   - url: /
     description: Current origin
