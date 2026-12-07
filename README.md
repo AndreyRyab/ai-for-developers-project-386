@@ -32,7 +32,7 @@ Visitors can book a meeting for today or any of the following 13 dates in the ca
 - Fastify and TypeScript for the API
 - Svelte, TypeScript, and Vite for the web app, with shadcn-svelte components and Tailwind CSS
 - TypeSpec for the HTTP contract, OpenAPI 3.1 for the generated specification, and Hey API for the TypeScript SDK
-- Vitest for the startup smoke test
+- Vitest for HTTP tests and Playwright Core for browser tests
 
 ## Installation
 
@@ -48,6 +48,8 @@ mise run setup
 
 `mise run setup` installs npm dependencies and enables the repository's hk hooks. Before commit, hk lints staged JavaScript, TypeScript, and Svelte files and scans staged content for secrets. Before push, it runs `mise run check`.
 
+The browser tests use an installed copy of Google Chrome. On a development machine without Chrome, run `mise exec -- npx playwright-core install chrome`.
+
 ## Commit messages
 
 Use Conventional Commits for new commits. Write `type: description` or add a scope, as in `feat(api): add a health endpoint` and `fix(web): show the API connection status`. Use `!` before the colon or a `BREAKING CHANGE:` footer for a breaking change. [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
@@ -56,7 +58,7 @@ Use `feat` for features and `fix` for bug fixes. Other accepted types are `build
 
 ## Usage
 
-Run `mise run dev` to start Fastify and Vite as background daemons. Open the local URL printed by Vite. Mise assigns ports per checkout so multiple worktrees can run at once. The main page displays the API connection status and introduces Call Calendar. Choose **Go as a calendar owner** or **Go as a visitor** to open the corresponding placeholder page.
+Run `mise run dev` to start Fastify and Vite as background daemons. Open the local URL printed by Vite. Mise assigns ports per checkout so multiple worktrees can run at once. The main page displays the API connection status and introduces Call Calendar. Choose **Go as a calendar owner** to see the meeting types and durations, or **Go as a visitor** to open the booking page.
 
 | Command | Purpose |
 | --- | --- |
@@ -64,8 +66,8 @@ Run `mise run dev` to start Fastify and Vite as background daemons. Open the loc
 | `mise daemons logs web` | Read Vite's output. Use `api` for Fastify's output. |
 | `mise daemons stop` | Stop both development servers. |
 | `mise run generate` | Compile `spec/main.tsp` to `spec/generated/openapi.yaml` and regenerate the client in `web/src/sdk/`. Run after editing the contract. |
-| `mise run test` | Start the API on a temporary port, check its health response, and close it. |
-| `mise run check` | Run ESLint, type checks, the startup smoke test, generation checks, OpenAPI and workflow linting, a Git history secret scan, and a dependency vulnerability scan. |
+| `mise run test` | Run the HTTP and browser tests against local servers on temporary ports. |
+| `mise run check` | Run ESLint, type checks, the HTTP and browser tests, generation checks, OpenAPI and workflow linting, a Git history secret scan, and a dependency vulnerability scan. |
 | `mise run build` | Type-check both apps and build the web app into `web/dist/`. |
 | `mise exec -- npx shadcn-svelte add <component>` | Add a UI component to `web/src/lib/components/ui/` from the repository root. |
 

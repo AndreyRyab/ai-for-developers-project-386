@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { ArrowLeft, ArrowRight, CalendarDays } from '@lucide/svelte';
   import { Badge } from '$lib/components/ui/badge';
+  import MeetingTypes from './lib/MeetingTypes.svelte';
   import { getHealth } from './sdk';
 
   const destinations = [
@@ -9,7 +10,6 @@
       path: '/owner',
       label: 'Go as a calendar owner',
       title: 'Calendar owner',
-      description: 'You’ll be able to set your availability and manage meeting types here.',
     },
     {
       path: '/booking',
@@ -45,9 +45,13 @@
       <CalendarDays size={32} aria-hidden="true" />
     </div>
     <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">{destination?.title ?? 'Call Calendar'}</h1>
-    <p class="mt-4 text-lg leading-relaxed text-stone-600">
-      {destination?.description ?? 'The calendar owner shares available meeting times so visitors can choose a time to call.'}
-    </p>
+    {#if destination?.path === '/owner'}
+      <MeetingTypes />
+    {:else}
+      <p class="mt-4 text-lg leading-relaxed text-stone-600">
+        {destination?.description ?? 'The calendar owner shares available meeting times so visitors can choose a time to call.'}
+      </p>
+    {/if}
     {#if destination}
       <a class="mt-8 inline-flex items-center gap-2 font-medium text-teal-800 underline underline-offset-4" href="/">
         <ArrowLeft size={16} aria-hidden="true" /> Back to home

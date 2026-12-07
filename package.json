@@ -40,6 +40,7 @@
     "concurrently": "^10.1.0",
     "eslint": "^10.16.0",
     "eslint-plugin-svelte": "^3.24.1",
+    "playwright-core": "^1.65.2",
     "shadcn-svelte": "^1.8.2",
     "svelte": "^5.60.2",
     "svelte-check": "^4.7.9",
