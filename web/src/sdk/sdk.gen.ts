@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { GetHealthData, GetHealthResponses } from './types.gen.js';
+import type { ConfirmBookingData, ConfirmBookingErrors, ConfirmBookingResponses, CreateMeetingTypeData, CreateMeetingTypeErrors, CreateMeetingTypeResponses, GetAvailabilityData, GetAvailabilityErrors, GetAvailabilityResponses, GetHealthData, GetHealthResponses, InitializeCalendarData, InitializeCalendarErrors, InitializeCalendarResponses, ListMeetingTypesData, ListMeetingTypesResponses, ListUpcomingMeetingsData, ListUpcomingMeetingsErrors, ListUpcomingMeetingsResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,6 +19,57 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
+ * Lists slots for the selected meeting type and occupied intervals. Returns 409 until the owner initializes the calendar. Reading availability creates no hold.
+ */
+export const getAvailability = <ThrowOnError extends boolean = false>(options: Options<GetAvailabilityData, ThrowOnError>): RequestResult<GetAvailabilityResponses, GetAvailabilityErrors, ThrowOnError> => (options.client ?? client).get<GetAvailabilityResponses, GetAvailabilityErrors, ThrowOnError>({ url: '/api/availability', ...options });
+
+/**
+ * Confirms a booking atomically after rechecking the booking window, quarter-hour start, working hours, and full interval. The first confirmation wins an overlap. Adjacent intervals are allowed.
+ */
+export const confirmBooking = <ThrowOnError extends boolean = false>(options: Options<ConfirmBookingData, ThrowOnError>): RequestResult<ConfirmBookingResponses, ConfirmBookingErrors, ThrowOnError> => (options.client ?? client).post<ConfirmBookingResponses, ConfirmBookingErrors, ThrowOnError>({
+    url: '/api/bookings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * On the first owner visit, store the device time zone. Every visit returns the original base time zone.
+ */
+export const initializeCalendar = <ThrowOnError extends boolean = false>(options: Options<InitializeCalendarData, ThrowOnError>): RequestResult<InitializeCalendarResponses, InitializeCalendarErrors, ThrowOnError> => (options.client ?? client).put<InitializeCalendarResponses, InitializeCalendarErrors, ThrowOnError>({
+    url: '/api/calendar',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Reports whether the API is ready to answer HTTP requests.
  */
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, unknown, ThrowOnError>({ url: '/api/health', ...options });
+
+/**
+ * Lists all meeting types, initially Short session (15 minutes) and Long session (30 minutes).
+ */
+export const listMeetingTypes = <ThrowOnError extends boolean = false>(options?: Options<ListMeetingTypesData, ThrowOnError>): RequestResult<ListMeetingTypesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMeetingTypesResponses, unknown, ThrowOnError>({ url: '/api/meeting-types', ...options });
+
+/**
+ * Saves a meeting type and returns it for immediate display in the owner's list.
+ */
+export const createMeetingType = <ThrowOnError extends boolean = false>(options: Options<CreateMeetingTypeData, ThrowOnError>): RequestResult<CreateMeetingTypeResponses, CreateMeetingTypeErrors, ThrowOnError> => (options.client ?? client).post<CreateMeetingTypeResponses, CreateMeetingTypeErrors, ThrowOnError>({
+    url: '/api/meeting-types',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Lists upcoming meetings for today and the following 13 dates in the base time zone. Returns 409 until the owner's first visit establishes that zone.
+ */
+export const listUpcomingMeetings = <ThrowOnError extends boolean = false>(options?: Options<ListUpcomingMeetingsData, ThrowOnError>): RequestResult<ListUpcomingMeetingsResponses, ListUpcomingMeetingsErrors, ThrowOnError> => (options?.client ?? client).get<ListUpcomingMeetingsResponses, ListUpcomingMeetingsErrors, ThrowOnError>({ url: '/api/upcoming-meetings', ...options });
