@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { ArrowLeft, ArrowRight, CalendarDays } from '@lucide/svelte';
   import { Badge } from '$lib/components/ui/badge';
-  import MeetingTypes from './lib/MeetingTypes.svelte';
+  import OwnerCalendar from './lib/OwnerCalendar.svelte';
   import { getHealth } from './sdk';
 
   const destinations = [
@@ -46,7 +46,7 @@
     </div>
     <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">{destination?.title ?? 'Call Calendar'}</h1>
     {#if destination?.path === '/owner'}
-      <MeetingTypes />
+      <OwnerCalendar />
     {:else}
       <p class="mt-4 text-lg leading-relaxed text-stone-600">
         {destination?.description ?? 'The calendar owner shares available meeting times so visitors can choose a time to call.'}
