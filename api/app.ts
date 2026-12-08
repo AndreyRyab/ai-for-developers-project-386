@@ -1,6 +1,6 @@
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
-import type { MeetingTypeValidationErrors, NewMeetingType } from '../web/src/sdk/types.gen.ts';
+import type { MeetingTypeValidationErrors, NewMeetingType, ScheduleDay, UpcomingMeeting } from '../web/src/sdk/types.gen.ts';
 
 function isIanaTimeZone(value: unknown): value is string {
   if (typeof value !== 'string' || /^[+-]/.test(value)) return false;
@@ -12,7 +12,12 @@ function isIanaTimeZone(value: unknown): value is string {
   }
 }
 
-export function createApp({ now = () => new Date() }: { now?: () => Date } = {}) {
+interface CalendarOptions {
+  now?: () => Date;
+  bookings?: UpcomingMeeting[];
+}
+
+export function createApp({ now = () => new Date(), bookings = [] }: CalendarOptions = {}) {
   const app = Fastify();
   let baseTimeZone: string | undefined;
   const meetingTypes = [
@@ -33,14 +38,27 @@ export function createApp({ now = () => new Date() }: { now?: () => Date } = {})
     if (!baseTimeZone) {
       return reply.code(409).send({ message: 'Initialize the calendar before viewing upcoming meetings.' });
     }
-    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: baseTimeZone }).format(now());
+    const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: baseTimeZone });
+    const currentTime = now();
+    const today = localDate.format(currentTime);
     // Step through calendar dates in UTC so local daylight-saving changes cannot skip or repeat a date.
     const date = new Date(`${today}T00:00:00Z`);
-    return Array.from({ length: 14 }, () => {
+    const days = Array.from({ length: 14 }, (): ScheduleDay => {
       const day = { date: date.toISOString().slice(0, 10), meetings: [] };
       date.setUTCDate(date.getUTCDate() + 1);
       return day;
     });
+    const byDate = new Map(days.map(day => [day.date, day]));
+    for (const { title, start, end } of bookings) {
+      const instant = new Date(start);
+      if (instant > currentTime) {
+        byDate.get(localDate.format(instant))?.meetings.push({ title, start, end });
+      }
+    }
+    for (const day of days) {
+      day.meetings.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+    }
+    return days;
   });
   app.post<{ Body: NewMeetingType }>('/api/meeting-types', async (request, reply) => {
     const { title, description, durationMinutes } = request.body ?? {};

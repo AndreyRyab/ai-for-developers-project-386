@@ -50,3 +50,62 @@ it('advances the open schedule at midnight in the original base time zone', asyn
     expect(await days.count()).toBe(14);
   });
 }, 30000);
+
+it('groups visitor titles and orders their time ranges on Belgrade dates when viewed from London', async () => {
+  const now = new Date('2026-12-06T23:30:00Z');
+  const bookings = [
+    { title: 'Design review', start: '2026-12-07T09:00:00Z', end: '2026-12-07T09:30:00Z' },
+    { title: 'Kickoff', start: '2026-12-07T08:00:00Z', end: '2026-12-07T08:15:00Z' },
+  ];
+  await withCalendarBrowser(createApp({ now: () => now, bookings }), async (browser, home) => {
+    for (const timezoneId of ['Europe/Belgrade', 'Europe/London']) {
+      const page = await browser.newPage({ timezoneId });
+      await page.clock.setFixedTime(now);
+      await page.goto(home);
+      await page.getByRole('link', { name: 'Go as a calendar owner' }).click();
+
+      const schedule = page.getByRole('region', { name: 'Upcoming meetings' });
+      const monday = schedule.getByRole('list', { name: 'Monday, December 7' });
+      await expect.poll(() => monday.getByRole('listitem').allInnerTexts()).toEqual([
+        expect.stringMatching(/^Kickoff\s+09:00–09:15$/), expect.stringMatching(/^Design review\s+10:00–10:30$/),
+      ]);
+      expect(await schedule.getByRole('list').count()).toBe(1);
+      expect(await schedule.getByRole('heading', { level: 3 }).count()).toBe(14);
+      expect(await schedule.getByText('No upcoming meetings so far').count()).toBe(0);
+      await page.close();
+    }
+  });
+}, 30000);
+
+it('removes the final card at its start and keeps the fifteenth date outside the empty schedule', async () => {
+  let now = new Date('2026-12-07T08:59:00Z');
+  const bookings = [
+    { title: 'Design review', start: '2026-12-07T09:00:00Z', end: '2026-12-07T09:15:00Z' },
+    { title: 'Later meeting', start: '2026-12-21T09:00:00Z', end: '2026-12-21T09:15:00Z' },
+  ];
+  await withCalendarBrowser(createApp({ now: () => now, bookings }), async (browser, home) => {
+    const page = await browser.newPage({ timezoneId: 'Europe/Belgrade' });
+    await page.clock.install({ time: new Date('2026-12-07T08:58:00Z') });
+    await page.clock.pauseAt(now);
+    await page.goto(home);
+    await page.getByRole('link', { name: 'Go as a calendar owner' }).click();
+
+    const schedule = page.getByRole('region', { name: 'Upcoming meetings' });
+    const card = schedule.getByRole('listitem').filter({ hasText: 'Design review' });
+    await expect.poll(() => card.getByText('10:00–10:15').isVisible()).toBe(true);
+    expect(await schedule.getByText('Later meeting').count()).toBe(0);
+    now = new Date('2026-12-07T08:59:59.999Z');
+    await page.clock.runFor(59_999);
+    expect(await card.isVisible()).toBe(true);
+    now = new Date('2026-12-07T09:00:00Z');
+    await page.clock.runFor(1);
+    await expect.poll(() => schedule.getByRole('listitem').count()).toBe(0);
+    const message = schedule.getByText('No upcoming meetings so far', { exact: true });
+    expect(await message.count()).toBe(1);
+    expect(await message.isVisible()).toBe(true);
+    const headings = schedule.getByRole('heading', { level: 3 });
+    expect(await headings.count()).toBe(14);
+    expect(await headings.last().textContent()).toBe('Sunday, December 20');
+    for (const heading of await headings.all()) expect(await heading.isVisible()).toBe(true);
+  });
+}, 30000);
