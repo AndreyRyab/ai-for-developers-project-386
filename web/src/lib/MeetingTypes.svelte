@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { listMeetingTypes, type MeetingType } from '../sdk';
+  import CreateMeetingType from './CreateMeetingType.svelte';
 
   let meetingTypes = $state<MeetingType[]>([]);
   let status = $state('Loading meeting types…');
@@ -29,5 +30,6 @@
         </li>
       {/each}
     </ul>
+    <CreateMeetingType oncreate={(saved) => meetingTypes.push(saved)} />
   {/if}
 </section>
