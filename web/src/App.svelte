@@ -40,7 +40,7 @@
 </svelte:head>
 
 <main class="grid min-h-svh place-items-center bg-stone-50 px-4 py-10 text-stone-950">
-  <section class="w-full max-w-xl rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-12">
+  <section class="w-full {destination?.path === '/owner' ? 'max-w-5xl' : 'max-w-xl'} rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-12">
     <div class="mb-8 inline-flex rounded-2xl bg-teal-50 p-3 text-teal-800">
       <CalendarDays size={32} aria-hidden="true" />
     </div>

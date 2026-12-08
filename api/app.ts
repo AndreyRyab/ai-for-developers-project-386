@@ -10,7 +10,7 @@ function isIanaTimeZone(value: unknown): value is string {
   }
 }
 
-export function createApp() {
+export function createApp({ now = () => new Date() }: { now?: () => Date } = {}) {
   const app = Fastify();
   let baseTimeZone: string | undefined;
   const meetingTypes = [
@@ -27,5 +27,18 @@ export function createApp() {
     return { baseTimeZone };
   });
   app.get('/api/meeting-types', async () => meetingTypes);
+  app.get('/api/upcoming-meetings', async (_request, reply) => {
+    if (!baseTimeZone) {
+      return reply.code(409).send({ message: 'Initialize the calendar before viewing upcoming meetings.' });
+    }
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: baseTimeZone }).format(now());
+    // Step through calendar dates in UTC so local daylight-saving changes cannot skip or repeat a date.
+    const date = new Date(`${today}T00:00:00Z`);
+    return Array.from({ length: 14 }, () => {
+      const day = { date: date.toISOString().slice(0, 10), meetings: [] };
+      date.setUTCDate(date.getUTCDate() + 1);
+      return day;
+    });
+  });
   return app;
 }
