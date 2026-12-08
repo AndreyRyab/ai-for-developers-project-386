@@ -26,7 +26,7 @@
       {#each meetingTypes as meetingType (meetingType.id)}
         <li class="flex items-baseline justify-between gap-4 py-3">
           <span class="font-medium">{meetingType.title}</span>
-          <span class="shrink-0 text-stone-600">{meetingType.durationMinutes} minutes</span>
+          <span class="shrink-0 text-stone-600">{meetingType.durationMinutes} {meetingType.durationMinutes === 1 ? 'minute' : 'minutes'}</span>
         </li>
       {/each}
     </ul>

@@ -11,6 +11,7 @@ it('lists all fourteen dates starting today in the base time zone for a fresh ca
       body: JSON.stringify({ deviceTimeZone: 'Europe/Belgrade' }),
     });
     expect(initialized.status).toBe(200);
+    expect(await initialized.json()).toEqual({ baseTimeZone: 'Europe/Belgrade' });
     const response = await fetch(`${address}/api/upcoming-meetings`);
     expect(response.status).toBe(200);
     const dates = ['07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20'];

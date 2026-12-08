@@ -1,12 +1,11 @@
 import { expect, it } from 'vitest';
-import { createApp } from '../api/app.ts';
-import { withCalendarBrowser } from '../tests/browser.ts';
+import { createApp } from '../../../api/app.ts';
+import { openOwnerPage, withCalendarBrowser } from '../../../tests/browser.ts';
 
 it('creates a 20-minute Portfolio review from the owner page', async () => {
   await withCalendarBrowser(createApp(), async (browser, home) => {
     const page = await browser.newPage();
-    await page.goto(home);
-    await page.getByRole('link', { name: 'Go as a calendar owner' }).click();
+    await openOwnerPage(page, home);
     await page.getByRole('button', { name: 'Create a new meeting type' }).click({ timeout: 5000 });
     const dialog = page.getByRole('dialog', { name: 'Create a new meeting type' });
     await dialog.getByLabel('Title').fill('Portfolio review');
@@ -24,8 +23,7 @@ it('creates a 20-minute Portfolio review from the owner page', async () => {
 it('preserves invalid entries and shows field errors until the owner corrects them', async () => {
   await withCalendarBrowser(createApp(), async (browser, home) => {
     const page = await browser.newPage();
-    await page.goto(home);
-    await page.getByRole('link', { name: 'Go as a calendar owner' }).click();
+    await openOwnerPage(page, home);
     await page.getByRole('button', { name: 'Create a new meeting type' }).click();
     const dialog = page.getByRole('dialog', { name: 'Create a new meeting type' });
     const title = dialog.getByLabel('Title', { exact: true });
@@ -55,12 +53,24 @@ it('preserves invalid entries and shows field errors until the owner corrects th
     expect(await description.inputValue()).toBe('');
     expect(await duration.inputValue()).toBe('1.5');
 
+    const durationError = dialog.getByText('Enter a positive whole number of minutes.');
+    for (const unrepresentable of ['20.000000000000001', '9007199254740993']) {
+      await duration.fill('20');
+      await create.click();
+      await durationError.waitFor({ state: 'hidden' });
+      await duration.fill(unrepresentable);
+      await create.click();
+      await dialog.getByText('Enter a description.').waitFor();
+      await durationError.waitFor({ timeout: 5000 });
+      expect(await duration.inputValue()).toBe(unrepresentable);
+    }
+
     await description.fill('Discuss the design');
-    await duration.fill('7');
+    await duration.fill('10e-1');
     await create.click();
     await dialog.waitFor({ state: 'hidden' });
     const items = page.getByRole('region', { name: 'Meeting types' }).getByRole('listitem');
-    await items.filter({ hasText: 'Design feedback' }).getByText('7 minutes', { exact: true }).waitFor();
+    await items.filter({ hasText: 'Design feedback' }).getByText('1 minute', { exact: true }).waitFor();
     expect(await items.count()).toBe(3);
   });
 }, 30000);

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { createMeetingType, type MeetingType, type MeetingTypeValidationErrors } from '../sdk';
+  import { validateMeetingType } from '../../../shared/meeting-type';
+  import { parseDuration } from './duration';
 
   let { oncreate }: { oncreate: (saved: MeetingType) => void } = $props();
   const primaryButton = 'min-h-11 rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900';
@@ -24,16 +26,18 @@
     event.preventDefault();
     if (saving) return;
     const entries = new globalThis.FormData(form);
-    saving = true;
+    const body = {
+      title: String(entries.get('title')),
+      description: String(entries.get('description')),
+      durationMinutes: parseDuration(String(entries.get('durationMinutes'))),
+    };
     message = '';
+    errors = validateMeetingType(body);
+    if (Object.keys(errors).length) return;
+
+    saving = true;
     try {
-      const { data, error, response } = await createMeetingType({
-        body: {
-          title: String(entries.get('title')),
-          description: String(entries.get('description')),
-          durationMinutes: Number(entries.get('durationMinutes')),
-        },
-      });
+      const { data, error, response } = await createMeetingType({ body });
       if (data) {
         oncreate(data);
         dialog.close();
@@ -73,7 +77,7 @@
       </div>
       <div>
         <label class={fieldLabel} for="type-duration">Duration in minutes</label>
-        <input class={fieldInput} id="type-duration" name="durationMinutes" type="number" min="1" step="1" required
+        <input class={fieldInput} id="type-duration" name="durationMinutes" type="text" inputmode="decimal" required
           aria-invalid={Boolean(errors.durationMinutes)} aria-describedby={errors.durationMinutes ? 'duration-error' : undefined} />
         {#if errors.durationMinutes}<p id="duration-error" class={fieldError} role="alert">{errors.durationMinutes}</p>{/if}
       </div>

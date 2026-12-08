@@ -1,6 +1,8 @@
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
-import type { MeetingTypeValidationErrors, NewMeetingType, ScheduleDay, UpcomingMeeting } from '../web/src/sdk/types.gen.ts';
+import type { NewMeetingType, UpcomingMeeting } from '../web/src/sdk/types.gen.ts';
+import { validateMeetingType } from '../shared/meeting-type.ts';
+import { upcomingMeetings } from './upcoming-meetings.ts';
 
 function isIanaTimeZone(value: unknown): value is string {
   if (typeof value !== 'string' || /^[+-]/.test(value)) return false;
@@ -38,37 +40,12 @@ export function createApp({ now = () => new Date(), bookings = [] }: CalendarOpt
     if (!baseTimeZone) {
       return reply.code(409).send({ message: 'Initialize the calendar before viewing upcoming meetings.' });
     }
-    const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: baseTimeZone });
-    const currentTime = now();
-    const today = localDate.format(currentTime);
-    // Step through calendar dates in UTC so local daylight-saving changes cannot skip or repeat a date.
-    const date = new Date(`${today}T00:00:00Z`);
-    const days = Array.from({ length: 14 }, (): ScheduleDay => {
-      const day = { date: date.toISOString().slice(0, 10), meetings: [] };
-      date.setUTCDate(date.getUTCDate() + 1);
-      return day;
-    });
-    const byDate = new Map(days.map(day => [day.date, day]));
-    for (const { title, start, end } of bookings) {
-      const instant = new Date(start);
-      if (instant > currentTime) {
-        byDate.get(localDate.format(instant))?.meetings.push({ title, start, end });
-      }
-    }
-    for (const day of days) {
-      day.meetings.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
-    }
-    return days;
+    return upcomingMeetings(baseTimeZone, now(), bookings);
   });
   app.post<{ Body: NewMeetingType }>('/api/meeting-types', async (request, reply) => {
-    const { title, description, durationMinutes } = request.body ?? {};
-    const errors: MeetingTypeValidationErrors = {};
-    if (typeof title !== 'string' || !title.trim()) errors.title = 'Enter a title.';
-    if (typeof description !== 'string' || !description.trim()) errors.description = 'Enter a description.';
-    if (!Number.isInteger(durationMinutes) || durationMinutes <= 0) {
-      errors.durationMinutes = 'Enter a positive whole number of minutes.';
-    }
+    const errors = validateMeetingType(request.body);
     if (Object.keys(errors).length) return reply.code(400).send(errors);
+    const { title, description, durationMinutes } = request.body;
     const meetingType = { id: randomUUID(), title, description, durationMinutes };
     meetingTypes.push(meetingType);
     return reply.code(201).send(meetingType);

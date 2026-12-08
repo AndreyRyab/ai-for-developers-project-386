@@ -2,8 +2,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { chromium, type Browser } from 'playwright-core';
+import { chromium, type Browser, type Page } from 'playwright-core';
 import { createServer, type ViteDevServer } from 'vite';
+
+export async function openOwnerPage(page: Page, home: string) {
+  await page.goto(home);
+  await page.getByRole('link', { name: 'Go as a calendar owner' }).click();
+}
 
 export async function withCalendarBrowser(
   app: FastifyInstance,

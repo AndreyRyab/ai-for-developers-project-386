@@ -1,41 +1,57 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { listUpcomingMeetings } from '../sdk';
+  import { listUpcomingMeetings, type UpcomingSchedule } from '../sdk';
   import ScheduleDays from './ScheduleDays.svelte';
 
   let { baseTimeZone }: { baseTimeZone: string } = $props();
-  const loadSchedule = () => listUpcomingMeetings({ throwOnError: true });
-  let schedule = $state(loadSchedule());
+  let days = $state<UpcomingSchedule>();
+  let failed = $state(false);
+
   onMount(() => {
-    const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: baseTimeZone });
-    let today = localDate.format(new Date());
+    let request: globalThis.AbortController | undefined;
     let timer: number;
-    function updateDay() {
-      const now = new Date();
-      const date = localDate.format(now);
-      if (date !== today) {
-        today = date;
-        schedule = loadSchedule();
+
+    async function refresh() {
+      globalThis.window.clearTimeout(timer);
+      request?.abort();
+      if (globalThis.document.hidden) return;
+
+      // A minute boundary also covers midnight in the calendar's base time zone.
+      timer = globalThis.window.setTimeout(refresh, 60_000 - Date.now() % 60_000);
+      const controller = new globalThis.AbortController();
+      request = controller;
+      try {
+        const { data } = await listUpcomingMeetings({ signal: controller.signal, throwOnError: true });
+        if (controller.signal.aborted) return;
+        days = data;
+        failed = false;
+      } catch {
+        if (!controller.signal.aborted) failed = true;
       }
-      globalThis.window.clearTimeout(timer);
-      timer = globalThis.window.setTimeout(updateDay, 60_000 - now.getTime() % 60_000);
     }
-    updateDay();
-    globalThis.document.addEventListener('visibilitychange', updateDay);
+
+    void refresh();
+    globalThis.document.addEventListener('visibilitychange', refresh);
+    globalThis.window.addEventListener('focus', refresh);
     return () => {
+      request?.abort();
       globalThis.window.clearTimeout(timer);
-      globalThis.document.removeEventListener('visibilitychange', updateDay);
+      globalThis.document.removeEventListener('visibilitychange', refresh);
+      globalThis.window.removeEventListener('focus', refresh);
     };
   });
 </script>
 
 <section class="mt-8" aria-labelledby="upcoming-meetings">
   <h2 id="upcoming-meetings" class="text-xl font-semibold">Upcoming meetings</h2>
-  {#await schedule}
+  {#if days}
+    <ScheduleDays {days} {baseTimeZone} />
+  {:else if !failed}
     <p class="mt-3 text-stone-600" role="status">Loading upcoming meetings…</p>
-  {:then { data }}
-    <ScheduleDays days={data} {baseTimeZone} />
-  {:catch}
-    <p class="mt-3 text-red-700" role="alert">Upcoming meetings could not be loaded.</p>
-  {/await}
+  {/if}
+  {#if failed}
+    <p class="mt-3 text-red-700" role="alert">
+      {days ? 'Upcoming meetings could not be refreshed.' : 'Upcoming meetings could not be loaded.'}
+    </p>
+  {/if}
 </section>

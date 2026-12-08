@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { createApp } from '../api/app.ts';
-import { withCalendarBrowser } from '../tests/browser.ts';
+import { createApp } from '../../../api/app.ts';
+import { openOwnerPage, withCalendarBrowser } from '../../../tests/browser.ts';
 
 it('shows meeting types and fourteen empty Belgrade dates even when the owner returns from London', async () => {
   const instant = new Date('2026-12-06T23:30:00Z');
@@ -8,8 +8,7 @@ it('shows meeting types and fourteen empty Belgrade dates even when the owner re
     for (const timezoneId of ['Europe/Belgrade', 'Europe/London']) {
       const page = await browser.newPage({ timezoneId });
       await page.clock.setFixedTime(instant);
-      await page.goto(home);
-      await page.getByRole('link', { name: 'Go as a calendar owner' }).click();
+      await openOwnerPage(page, home);
 
       const types = page.getByRole('region', { name: 'Meeting types' });
       for (const name of ['Short session', 'Long session']) {
@@ -39,8 +38,7 @@ it('advances the open schedule at midnight in the original base time zone', asyn
     const page = await browser.newPage({ timezoneId: 'Europe/Belgrade' });
     await page.clock.install({ time: new Date('2026-12-31T22:59:00Z') });
     await page.clock.pauseAt(now);
-    await page.goto(home);
-    await page.getByRole('link', { name: 'Go as a calendar owner' }).click();
+    await openOwnerPage(page, home);
     const days = page.getByRole('region', { name: 'Upcoming meetings' }).getByRole('heading', { level: 3 });
     await expect.poll(() => days.first().textContent()).toBe('Thursday, December 31');
     now = new Date('2026-12-31T23:00:00Z');
@@ -61,8 +59,7 @@ it('groups visitor titles and orders their time ranges on Belgrade dates when vi
     for (const timezoneId of ['Europe/Belgrade', 'Europe/London']) {
       const page = await browser.newPage({ timezoneId });
       await page.clock.setFixedTime(now);
-      await page.goto(home);
-      await page.getByRole('link', { name: 'Go as a calendar owner' }).click();
+      await openOwnerPage(page, home);
 
       const schedule = page.getByRole('region', { name: 'Upcoming meetings' });
       const monday = schedule.getByRole('list', { name: 'Monday, December 7' });
@@ -87,8 +84,7 @@ it('removes the final card at its start and keeps the fifteenth date outside the
     const page = await browser.newPage({ timezoneId: 'Europe/Belgrade' });
     await page.clock.install({ time: new Date('2026-12-07T08:58:00Z') });
     await page.clock.pauseAt(now);
-    await page.goto(home);
-    await page.getByRole('link', { name: 'Go as a calendar owner' }).click();
+    await openOwnerPage(page, home);
 
     const schedule = page.getByRole('region', { name: 'Upcoming meetings' });
     const card = schedule.getByRole('listitem').filter({ hasText: 'Design review' });
@@ -107,5 +103,34 @@ it('removes the final card at its start and keeps the fifteenth date outside the
     expect(await headings.count()).toBe(14);
     expect(await headings.last().textContent()).toBe('Sunday, December 20');
     for (const heading of await headings.all()) expect(await heading.isVisible()).toBe(true);
+  });
+}, 30000);
+
+it('shows new bookings on the open owner page while visible and when focus returns', async () => {
+  const now = new Date('2026-12-07T08:00:00Z');
+  const bookings = [{ title: 'Kickoff', start: '2026-12-07T09:00:00Z', end: '2026-12-07T09:15:00Z' }];
+  await withCalendarBrowser(createApp({ now: () => now, bookings }), async (browser, home) => {
+    const page = await browser.newPage({ timezoneId: 'Europe/Belgrade' });
+    await page.clock.install({ time: new Date('2026-12-07T07:59:00Z') });
+    await page.clock.pauseAt(now);
+    await openOwnerPage(page, home);
+    const schedule = page.getByRole('region', { name: 'Upcoming meetings' });
+    await schedule.getByText('Kickoff').waitFor();
+    bookings.push({ title: 'Review', start: '2026-12-07T11:00:00Z', end: '2026-12-07T11:15:00Z' });
+    await page.clock.fastForward(60_000);
+    await expect.poll(() => schedule.getByText('Review').isVisible()).toBe(true);
+
+    await page.context().setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await schedule.getByRole('alert').waitFor();
+    expect(await schedule.getByText('Review').isVisible()).toBe(true);
+    expect(await schedule.getByRole('heading', { level: 3 }).count()).toBe(14);
+
+    await page.context().setOffline(false);
+    bookings.push({ title: 'Planning', start: '2026-12-07T12:00:00Z', end: '2026-12-07T12:15:00Z' });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect.poll(() => schedule.getByText('Planning').isVisible()).toBe(true);
+    expect(await schedule.getByRole('alert').count()).toBe(0);
+    expect(await schedule.getByRole('heading', { level: 3 }).count()).toBe(14);
   });
 }, 30000);
