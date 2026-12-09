@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dateFormatter, timeFormatter } from './date-time';
   import type { UpcomingSchedule } from '../sdk';
 
   let { days, baseTimeZone }: { days: UpcomingSchedule; baseTimeZone: string } = $props();
@@ -6,13 +7,9 @@
   const visibleDays = $derived(days.map(day => ({
     ...day, meetings: day.meetings.filter(meeting => Date.parse(meeting.start) > now),
   })));
-  const heading = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC',
-  });
+  const heading = dateFormatter('UTC');
 
-  const time = $derived(new Intl.DateTimeFormat('en-GB', {
-    timeZone: baseTimeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }));
+  const time = $derived(timeFormatter(baseTimeZone));
 
   function updateClock() {
     now = Date.now();

@@ -14,10 +14,11 @@
   let errors = $state<{ title?: string; description?: string }>({});
   let message = $state('');
   let saving = $state(false);
+  let choosingReplacement = false;
 
-  export function open(type: MeetingType, slot: TimeInterval, baseTimeZone: string, keepDetails: boolean) {
+  export function open(type: MeetingType, slot: TimeInterval, baseTimeZone: string) {
     selection = { type, slot, baseTimeZone };
-    if (!keepDetails) {
+    if (!choosingReplacement) {
       title = '';
       description = '';
     }
@@ -38,9 +39,11 @@
         body: { meetingTypeId: selection.type.id, start: selection.slot.start, title, description },
       });
       if (data) {
+        choosingReplacement = false;
         dialog.close();
         onconfirmed(data);
       } else if (error && 'code' in error && (error.code === 'overlapping-booking' || error.code === 'start-in-past')) {
+        choosingReplacement = true;
         dialog.close();
         onunavailable(error.code === 'start-in-past' ? 'This start time has passed.' : 'Another visitor booked this time.');
       } else {

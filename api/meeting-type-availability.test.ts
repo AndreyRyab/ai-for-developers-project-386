@@ -11,12 +11,14 @@ it('returns quarter-hour starts whose full meeting type duration fits before clo
       method: 'PUT', headers, body: JSON.stringify({ deviceTimeZone: 'Europe/Belgrade' }),
     });
     expect(initialized.status).toBe(200);
+    expect(await initialized.json()).toEqual({ baseTimeZone: 'Europe/Belgrade' });
     const createType = async (title: string, durationMinutes: number) => {
       const response = await fetch(`${address}/api/meeting-types`, {
         method: 'POST', headers, body: JSON.stringify({ title, description: title, durationMinutes }),
       });
       expect(response.status).toBe(201);
       const type: MeetingType = await response.json();
+      expect(type).toEqual({ id: expect.any(String), title, description: title, durationMinutes });
       return type.id;
     };
     const days = async (meetingTypeId: string) => {

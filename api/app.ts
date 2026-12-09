@@ -2,7 +2,7 @@ import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { NewBooking, NewMeetingType, UpcomingMeeting } from '../web/src/sdk/types.gen.ts';
 import { validateMeetingDetails, validateMeetingType } from '../shared/meeting-type.ts';
-import { overlaps, visitorAvailability } from './availability.ts';
+import { bookingWindow, overlaps, visitorAvailability } from './availability.ts';
 import { upcomingMeetings } from './upcoming-meetings.ts';
 
 function isIanaTimeZone(value: unknown): value is string {
@@ -56,10 +56,9 @@ export function createApp({ now = () => new Date(), bookings = [] }: CalendarOpt
     const instant = Date.parse(start);
     if (request.validationError || !Number.isFinite(instant)) return reply.code(400).send({ message: 'Invalid start time.' });
     if (instant < currentTime.getTime()) return reply.code(409).send({ code: 'start-in-past' });
-    const startIso = new Date(instant).toISOString();
-    const availability = visitorAvailability(baseTimeZone, currentTime, meetingType.durationMinutes);
-    const interval = availability.days.flatMap(day => day.slots).find(slot => slot.start === startIso);
-    if (!interval) return reply.code(400).send({ message: 'Choose a start within the bookable times.' });
+    const interval = bookingWindow(baseTimeZone, currentTime, meetingType.durationMinutes).intervalAt(instant);
+    // Date.parse truncates subseconds to milliseconds, but a quarter-hour has no fractional seconds.
+    if (!interval || /\.0*[1-9]/.test(start)) return reply.code(400).send({ message: 'Choose a start within the bookable times.' });
     // Check and insert together, with no await between them, on the shared in-memory calendar.
     if (bookings.some(booking => overlaps(interval, booking))) return reply.code(409).send({ code: 'overlapping-booking' });
     bookings.push({ ...interval, title, description, meetingTypeId: meetingType.id });

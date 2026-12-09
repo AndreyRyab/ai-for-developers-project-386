@@ -2,10 +2,14 @@
   import { getAvailability, listMeetingTypes, type BookingConfirmation } from '../sdk';
   import VisitorDays from './VisitorDays.svelte';
   import BookingDialog from './BookingDialog.svelte';
+  import BookingTime from './BookingTime.svelte';
 
   let dialog: BookingDialog;
   let unavailableReason = $state('');
   let confirmation = $state<BookingConfirmation>();
+  const confirmedDate = $derived(confirmation && new Intl.DateTimeFormat('sv-SE', {
+    timeZone: confirmation.baseTimeZone,
+  }).format(new Date(confirmation.start)));
   let meetingTypeId = $state('short-session');
   const initialAvailability = getAvailability({ query: { meetingTypeId: 'short-session' } });
   let availability = $state(initialAvailability);
@@ -17,6 +21,15 @@
     availability = getAvailability({ query: { meetingTypeId } });
   }
 </script>
+
+{#snippet receipt()}
+  {#if confirmation}
+    <div role="status" tabindex="-1" {@attach node => node.focus()} class="mt-2 rounded-lg bg-teal-50 p-3 text-sm text-teal-950">
+      <strong>Booking confirmed</strong>
+      <BookingTime interval={confirmation} baseTimeZone={confirmation.baseTimeZone} />
+    </div>
+  {/if}
+{/snippet}
 
 {#await meetingTypes}
   <p class="mt-4 text-stone-600" role="status">Loading available times…</p>
@@ -40,8 +53,12 @@
     </p>
   {/if}
   {#await availability}
+    {@render receipt()}
     <p class="mt-4 text-stone-600" role="status">Loading available times…</p>
   {:then result}
+    {#if confirmation && !result.data?.days.some(day => day.date === confirmedDate)}
+      {@render receipt()}
+    {/if}
     {#if result.data}
       {@const selectedType = types.find(type => type.id === meetingTypeId)}
       {@const baseTimeZone = result.data.baseTimeZone}
@@ -52,9 +69,9 @@
           <p class="mt-4 text-stone-600" role="status">No times available for this meeting type in the next 14 days.</p>
         {/if}
         {#if selectedType}
-          <VisitorDays days={result.data.days} {baseTimeZone} {confirmation}
+          <VisitorDays days={result.data.days} {baseTimeZone} {confirmedDate} {receipt}
             onSelect={slot => {
-              dialog.open(selectedType, slot, baseTimeZone, Boolean(unavailableReason));
+              dialog.open(selectedType, slot, baseTimeZone);
               unavailableReason = '';
             }} />
         {/if}

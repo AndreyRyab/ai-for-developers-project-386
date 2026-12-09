@@ -103,6 +103,8 @@ it('keeps the booking details when the chosen start passes before confirmation',
     await visitor.getByRole('alert').filter({ hasText: /start time has passed/i }).waitFor({ timeout: 3000 });
     await monday.getByRole('button', { name: '09:15', exact: true }).waitFor();
     expect(await original.count()).toBe(0);
+    await monday.getByRole('button', { name: '09:15', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
     const tuesday = visitor.getByRole('list', { name: 'Tuesday, December 8' });
     await tuesday.getByRole('button', { name: '11:15', exact: true }).click();
     expect(await dialog.innerText()).toContain('Tuesday, December 8');
@@ -113,5 +115,30 @@ it('keeps the booking details when the chosen start passes before confirmation',
     await confirm.click();
     await visitor.getByRole('status').filter({ hasText: /Booking confirmed.*Tuesday, December 8.*11:15–11:30/s }).waitFor();
     await tuesday.getByText(/Occupied.*11:15–11:30/).waitFor();
+  });
+}, 30000);
+
+it('shows the confirmed booking when the availability refresh fails', async () => {
+  const now = new Date('2026-12-07T07:59:00Z');
+  await withCalendarBrowser(createApp({ now: () => now }), async (browser, home) => {
+    const owner = await browser.newPage({ timezoneId: 'Europe/Belgrade' });
+    await openOwnerPage(owner, home);
+    await owner.getByText(/Working hours:.*Europe\/Belgrade/).waitFor();
+    const visitor = await browser.newPage();
+    await visitor.goto(home);
+    await visitor.getByRole('link', { name: 'Go as a visitor' }).click();
+    const tuesday = visitor.getByRole('list', { name: 'Tuesday, December 8' });
+    await tuesday.getByRole('button', { name: '14:15', exact: true }).click();
+    const dialog = visitor.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Title' }).fill('Portfolio review');
+    await dialog.getByRole('textbox', { name: 'Description' }).fill('Discuss recent work');
+    await visitor.route('**/api/availability?*', route => route.fulfill({ status: 503 }));
+    await dialog.getByRole('button', { name: 'Confirm booking' }).click();
+
+    await visitor.getByRole('alert').filter({ hasText: 'Could not load available times' }).waitFor();
+    const receipt = visitor.getByRole('status').filter({ hasText: 'Booking confirmed' });
+    expect(await receipt.isVisible()).toBe(true);
+    expect(await receipt.innerText()).toMatch(/Tuesday, December 8.*14:15–14:30.*Europe\/Belgrade/s);
+    expect(await receipt.evaluate(node => node === node.ownerDocument.activeElement)).toBe(true);
   });
 }, 30000);

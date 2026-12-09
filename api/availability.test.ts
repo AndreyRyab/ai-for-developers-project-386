@@ -33,6 +33,7 @@ it('offers quarter-hour Short session starts through the fourteenth local date a
       body: JSON.stringify({ deviceTimeZone: 'Asia/Kathmandu' }),
     });
     expect(owner.status).toBe(200);
+    expect(await owner.json()).toEqual({ baseTimeZone: 'Asia/Kathmandu' });
     const url = `${address}/api/availability?meetingTypeId=short-session`;
     const response = await fetch(url);
     expect(response.status).toBe(200);

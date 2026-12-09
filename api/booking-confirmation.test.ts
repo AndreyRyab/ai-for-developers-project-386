@@ -30,7 +30,7 @@ async function withCalendar(run: (address: string, setTime: (utc: string) => voi
 
 it('confirms a booking for the selected duration and shows its title in the owner schedule', async () => {
   await withCalendar(async address => {
-    const response = await send(address, 'bookings', sample);
+    const response = await send(address, 'bookings', { ...sample, start: '2026-12-07T09:00:00.0000+01:00' });
     const interval = { start: '2026-12-07T08:00:00.000Z', end: '2026-12-07T08:30:00.000Z' };
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ ...interval, baseTimeZone });
@@ -45,6 +45,7 @@ it('rejects empty or whitespace booking details and starts outside the local boo
     for (const invalid of [
       { title: '' }, { description: '' }, { title: ' \n ' }, { description: '\t ' },
       { start: 'tomorrow' }, { start: '2026-12-07T08:14:00Z' },
+      { start: '2026-12-07T08:00:00.0009Z' },
       { start: '2026-12-07T16:45:00Z' }, // 30 minutes would pass 18:00.
       { start: '2026-12-12T08:00:00Z' }, { start: '2026-12-21T08:00:00Z' },
       { start: '2026-12-07' }, { start: '2026-12-07T08:00:00' },

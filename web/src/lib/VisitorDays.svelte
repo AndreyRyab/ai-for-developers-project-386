@@ -1,23 +1,18 @@
 <script lang="ts">
-  import type { AvailabilityDay, BookingConfirmation, TimeInterval } from '../sdk';
-  import BookingTime from './BookingTime.svelte';
+  import { dateFormatter, timeFormatter } from './date-time';
+  import type { Snippet } from 'svelte';
+  import type { AvailabilityDay, TimeInterval } from '../sdk';
 
-  let { days, baseTimeZone, onSelect, confirmation }: {
+  let { days, baseTimeZone, onSelect, confirmedDate, receipt }: {
     days: AvailabilityDay[];
     baseTimeZone: string;
     onSelect: (slot: TimeInterval) => void;
-    confirmation?: BookingConfirmation;
+    confirmedDate?: string;
+    receipt: Snippet;
   } = $props();
 
-  const dateLabel = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC',
-  });
-  const time = $derived(new Intl.DateTimeFormat('en-GB', {
-    timeZone: baseTimeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }));
-  const confirmedDate = $derived(confirmation && new Intl.DateTimeFormat('sv-SE', {
-    timeZone: confirmation.baseTimeZone,
-  }).format(new Date(confirmation.start)));
+  const dateLabel = dateFormatter('UTC');
+  const time = $derived(timeFormatter(baseTimeZone));
 </script>
 
 {#each days as day (day.date)}
@@ -28,11 +23,8 @@
   <h3 id={`day-${day.date}`} class="mt-5 font-semibold">
     <time datetime={day.date}>{dateLabel.format(new Date(day.date))}</time>
   </h3>
-  {#if confirmation && confirmedDate === day.date}
-    <div role="status" tabindex="-1" {@attach node => node.focus()} class="mt-2 rounded-lg bg-teal-50 p-3 text-sm text-teal-950">
-      <strong>Booking confirmed</strong>
-      <BookingTime interval={confirmation} baseTimeZone={confirmation.baseTimeZone} />
-    </div>
+  {#if confirmedDate === day.date}
+    {@render receipt()}
   {/if}
   <ul aria-labelledby={`day-${day.date}`} class="mt-2 flex flex-wrap gap-2">
     {#each intervals as interval (interval.start)}
