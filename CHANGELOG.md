@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/AndreyRyab/ai-for-developers-project-386/compare/v0.2.0...v0.3.0) (2026-12-09)
+
+
+### Features
+
+* **booking:** confirm and reserve visitor bookings ([#19](https://github.com/AndreyRyab/ai-for-developers-project-386/issues/19)) ([a8c9f11](https://github.com/AndreyRyab/ai-for-developers-project-386/commit/a8c9f11fd3b6439ff38afc41b824492a65983035))
+* **booking:** retain visitor details after a slot is lost ([#20](https://github.com/AndreyRyab/ai-for-developers-project-386/issues/20)) ([50f5368](https://github.com/AndreyRyab/ai-for-developers-project-386/commit/50f5368cc3b1bfb4f5bb52b567cd0acf3842f19e))
+* **booking:** show Short session availability for visitors ([e39739a](https://github.com/AndreyRyab/ai-for-developers-project-386/commit/e39739a3d93711655977b4d44885eee50d13158d))
+* **booking:** switch visitor availability by meeting type ([#18](https://github.com/AndreyRyab/ai-for-developers-project-386/issues/18)) ([7dad285](https://github.com/AndreyRyab/ai-for-developers-project-386/commit/7dad285d1dac574fbdb920bab59454e7bb8ebc52))
+
+
+### Bug Fixes
+
+* **booking:** preserve confirmation and recovery details ([#16](https://github.com/AndreyRyab/ai-for-developers-project-386/issues/16)) ([c4b63fa](https://github.com/AndreyRyab/ai-for-developers-project-386/commit/c4b63faae850e4c0b25a383208ae74fe7a0540df))
+
 ## [0.2.0](https://github.com/AndreyRyab/ai-for-developers-project-386/compare/v0.1.0...v0.2.0) (2026-12-09)
 
 
