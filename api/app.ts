@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { NewMeetingType, UpcomingMeeting } from '../web/src/sdk/types.gen.ts';
 import { validateMeetingType } from '../shared/meeting-type.ts';
+import { visitorAvailability } from './availability.ts';
 import { upcomingMeetings } from './upcoming-meetings.ts';
 
 function isIanaTimeZone(value: unknown): value is string {
@@ -34,6 +35,12 @@ export function createApp({ now = () => new Date(), bookings = [] }: CalendarOpt
     }
     baseTimeZone ??= deviceTimeZone;
     return { baseTimeZone };
+  });
+  app.get<{ Querystring: { meetingTypeId: string } }>('/api/availability', async (request, reply) => {
+    if (!baseTimeZone) return reply.code(409).send({ message: 'This calendar isn’t ready for bookings yet.' });
+    const meetingType = meetingTypes.find(type => type.id === request.query.meetingTypeId);
+    if (!meetingType) return reply.code(404).send({ message: 'Unknown meeting type.' });
+    return visitorAvailability(baseTimeZone, now(), meetingType.durationMinutes);
   });
   app.get('/api/meeting-types', async () => meetingTypes);
   app.get('/api/upcoming-meetings', async (_request, reply) => {
