@@ -3,7 +3,10 @@
   import { validateMeetingDetails } from '../../../shared/meeting-type';
   import BookingTime from './BookingTime.svelte';
 
-  let { onconfirmed }: { onconfirmed: (booking: BookingConfirmation) => void } = $props();
+  let { onconfirmed, onunavailable }: {
+    onconfirmed: (booking: BookingConfirmation) => void;
+    onunavailable: (reason: string) => void;
+  } = $props();
   let dialog: globalThis.HTMLDialogElement;
   let selection = $state<{ type: MeetingType; slot: TimeInterval; baseTimeZone: string }>();
   let title = $state('');
@@ -12,10 +15,12 @@
   let message = $state('');
   let saving = $state(false);
 
-  export function open(type: MeetingType, slot: TimeInterval, baseTimeZone: string) {
+  export function open(type: MeetingType, slot: TimeInterval, baseTimeZone: string, keepDetails: boolean) {
     selection = { type, slot, baseTimeZone };
-    title = '';
-    description = '';
+    if (!keepDetails) {
+      title = '';
+      description = '';
+    }
     errors = {};
     message = '';
     dialog.showModal();
@@ -35,6 +40,9 @@
       if (data) {
         dialog.close();
         onconfirmed(data);
+      } else if (error && 'code' in error && (error.code === 'overlapping-booking' || error.code === 'start-in-past')) {
+        dialog.close();
+        onunavailable(error.code === 'start-in-past' ? 'This start time has passed.' : 'Another visitor booked this time.');
       } else {
         message = error && 'message' in error ? error.message : 'Could not confirm this booking. Choose another time or try again.';
       }

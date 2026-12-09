@@ -41,7 +41,7 @@ it('confirms a booking for the selected duration and shows its title in the owne
 });
 
 it('rejects empty or whitespace booking details and starts outside the local booking rules', async () => {
-  await withCalendar(async (address, setTime) => {
+  await withCalendar(async address => {
     for (const invalid of [
       { title: '' }, { description: '' }, { title: ' \n ' }, { description: '\t ' },
       { start: 'tomorrow' }, { start: '2026-12-07T08:14:00Z' },
@@ -56,14 +56,21 @@ it('rejects empty or whitespace booking details and starts outside the local boo
     const missing = await send(address, 'bookings', { ...sample, meetingTypeId: 'missing' });
     expect(missing.status).toBe(404);
     expect(await missing.json()).toEqual({ message: 'Unknown meeting type.' });
+  });
+});
+
+it('rejects an elapsed start and confirms the alternative exactly at its start', async () => {
+  await withCalendar(async (address, setTime) => {
     setTime('2026-12-07T08:00:00.001Z');
     const elapsed = await send(address, 'bookings', sample);
     expect(elapsed.status).toBe(409);
     expect(await elapsed.json()).toEqual({ code: 'start-in-past' });
-    setTime('2026-12-07T08:00:00Z');
-    const exact = await send(address, 'bookings', sample);
-    expect(exact.status).toBe(201);
-    expect((await exact.json()).end).toBe('2026-12-07T08:30:00.000Z');
+    setTime('2026-12-07T08:15:00Z');
+    const replacement = { start: '2026-12-07T08:15:00.000Z', end: '2026-12-07T08:45:00.000Z' };
+    const later = await send(address, 'bookings', { ...sample, start: replacement.start });
+    expect(later.status).toBe(201);
+    expect(await later.json()).toEqual({ ...replacement, baseTimeZone });
+    expect((await availability(address, 'long-session')).days[0].occupied).toEqual([replacement]);
   });
 });
 
@@ -75,16 +82,18 @@ async function availability(address: string, meetingTypeId: string): Promise<Vis
 
 it('reserves only one concurrent overlapping request and leaves the adjacent start free', async () => {
   await withCalendar(async address => {
-    const responses = await Promise.all([
-      send(address, 'bookings', sample),
-      send(address, 'bookings', { ...sample, meetingTypeId: 'short-session', start: '2026-12-07T08:15:00Z' }),
-    ]);
+    const requests = [sample, {
+      meetingTypeId: 'short-session', start: '2026-12-07T08:15:00Z',
+      title: 'Private interview', description: 'Confidential interview notes',
+    }];
+    const responses = await Promise.all(requests.map(request => send(address, 'bookings', request)));
     expect(responses.map(response => response.status).sort()).toEqual([201, 409]);
     const winner = responses.find(response => response.status === 201)!;
     const rejected = responses.find(response => response.status === 409)!;
     expect(await rejected.json()).toEqual({ code: 'overlapping-booking' });
     const start = responses[0] === winner ? '2026-12-07T08:00:00.000Z' : '2026-12-07T08:15:00.000Z';
     const end = '2026-12-07T08:30:00.000Z';
+    const winningRequest = requests[responses.indexOf(winner)];
     expect(await winner.json()).toEqual({ start, end, baseTimeZone });
     for (const type of ['long-session', 'short-session']) {
       const result = await availability(address, type);
@@ -92,12 +101,20 @@ it('reserves only one concurrent overlapping request and leaves the adjacent sta
       expect(monday.occupied).toEqual([{ start, end }]);
       expect(monday.slots.some(slot => slot.start === '2026-12-07T08:15:00.000Z')).toBe(false);
       expect(monday.slots.some(slot => slot.start === end)).toBe(true);
-      expect(JSON.stringify(result)).not.toContain(sample.title);
-      expect(JSON.stringify(result)).not.toContain(sample.description);
+      expect(JSON.stringify(result)).not.toContain(winningRequest.title);
+      expect(JSON.stringify(result)).not.toContain(winningRequest.description);
     }
-    const adjacent = await send(address, 'bookings', { ...sample, start: end });
+    const retry = requests[responses.indexOf(rejected)];
+    const adjacentEnd = retry.meetingTypeId === 'short-session' ? '2026-12-07T08:45:00.000Z' : '2026-12-07T09:00:00.000Z';
+    const adjacent = await send(address, 'bookings', { ...retry, start: end });
     expect(adjacent.status).toBe(201);
-    expect(await adjacent.json()).toEqual({ start: end, end: '2026-12-07T09:00:00.000Z', baseTimeZone });
+    expect(await adjacent.json()).toEqual({ start: end, end: adjacentEnd, baseTimeZone });
+    const schedule = await fetch(`${address}/api/upcoming-meetings`);
+    expect(schedule.status).toBe(200);
+    expect((await schedule.json())[0].meetings).toEqual([
+      { start, end, title: winningRequest.title },
+      { start: end, end: adjacentEnd, title: retry.title },
+    ]);
   });
 });
 

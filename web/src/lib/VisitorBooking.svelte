@@ -4,6 +4,7 @@
   import BookingDialog from './BookingDialog.svelte';
 
   let dialog: BookingDialog;
+  let unavailableReason = $state('');
   let confirmation = $state<BookingConfirmation>();
   let meetingTypeId = $state('short-session');
   const initialAvailability = getAvailability({ query: { meetingTypeId: 'short-session' } });
@@ -33,6 +34,11 @@
       {/each}
     </select>
   {/if}
+  {#if unavailableReason}
+    <p role="alert" tabindex="-1" {@attach node => node.focus()} class="mt-4 rounded-lg bg-amber-50 p-3 text-amber-950">
+      {unavailableReason} Choose another time. Your title and description are saved in this form.
+    </p>
+  {/if}
   {#await availability}
     <p class="mt-4 text-stone-600" role="status">Loading available times…</p>
   {:then result}
@@ -47,7 +53,10 @@
         {/if}
         {#if selectedType}
           <VisitorDays days={result.data.days} {baseTimeZone} {confirmation}
-            onSelect={slot => dialog.open(selectedType, slot, baseTimeZone)} />
+            onSelect={slot => {
+              dialog.open(selectedType, slot, baseTimeZone, Boolean(unavailableReason));
+              unavailableReason = '';
+            }} />
         {/if}
       </section>
     {:else if result.response?.status === 409}
@@ -60,4 +69,6 @@
   <p class="mt-4 text-red-700" role="alert">Could not load available times. Reload this page to try again.</p>
 {/await}
 
-<BookingDialog bind:this={dialog} onconfirmed={booking => { confirmation = booking; refresh(); }} />
+<BookingDialog bind:this={dialog}
+  onconfirmed={booking => { confirmation = booking; refresh(); }}
+  onunavailable={reason => { unavailableReason = reason; confirmation = undefined; refresh(); }} />
