@@ -35,7 +35,7 @@ run = [
   "npm run check",
   "bash scripts/check-generated.sh",
   "vacuum lint --details --fail-severity warn spec/generated/openapi.yaml",
-  "jactionlint --strict-exit .github/workflows/quality.yml",
+  "jactionlint --strict-exit .github/workflows/quality.yml .github/workflows/release-please.yml",
   "betterleaks git --redact=100 --log-opts=--all",
   "osv-scanner scan source --lockfile=package-lock.json",
 ]
