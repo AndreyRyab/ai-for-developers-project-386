@@ -32,6 +32,8 @@ Place Vitest tests beside the code as `*.test.ts`. Follow `api/app.test.ts` for 
 
 Earlier commit subjects use imperative verbs such as “Add” and “Remove.” Write Conventional Commit messages such as `fix(api): handle an empty response` or `test: cover app startup`. The commit-message hook enforces this format.
 
+When a commit implements a GitHub issue, append the issue number in parentheses to the commit subject, for example `feat: book an available slot (#12)`.
+
 In the pull request, describe the behavior change and how you verified it. Link a related issue when one exists. The Quality gates workflow runs `mise run check` on pull requests.
 
 ## Agent skills
