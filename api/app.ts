@@ -1,7 +1,8 @@
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
-import type { NewMeetingType, UpcomingMeeting } from '../web/src/sdk/types.gen.ts';
-import { validateMeetingType } from '../shared/meeting-type.ts';
+import type { NewBooking, NewMeetingType, UpcomingMeeting } from '../web/src/sdk/types.gen.ts';
+import { validateMeetingDetails, validateMeetingType } from '../shared/meeting-type.ts';
+import { bookingWindow, overlaps, visitorAvailability } from './availability.ts';
 import { upcomingMeetings } from './upcoming-meetings.ts';
 
 function isIanaTimeZone(value: unknown): value is string {
@@ -16,7 +17,7 @@ function isIanaTimeZone(value: unknown): value is string {
 
 interface CalendarOptions {
   now?: () => Date;
-  bookings?: UpcomingMeeting[];
+  bookings?: (UpcomingMeeting & Partial<Pick<NewBooking, 'description' | 'meetingTypeId'>>)[];
 }
 
 export function createApp({ now = () => new Date(), bookings = [] }: CalendarOptions = {}) {
@@ -34,6 +35,34 @@ export function createApp({ now = () => new Date(), bookings = [] }: CalendarOpt
     }
     baseTimeZone ??= deviceTimeZone;
     return { baseTimeZone };
+  });
+  app.get<{ Querystring: { meetingTypeId: string } }>('/api/availability', async (request, reply) => {
+    if (!baseTimeZone) return reply.code(409).send({ message: 'This calendar isn’t ready for bookings yet.' });
+    const meetingType = meetingTypes.find(type => type.id === request.query.meetingTypeId);
+    if (!meetingType) return reply.code(404).send({ message: 'Unknown meeting type.' });
+    return visitorAvailability(baseTimeZone, now(), meetingType.durationMinutes, bookings);
+  });
+  app.post<{ Body: NewBooking }>('/api/bookings', {
+    attachValidation: true,
+    schema: { body: { type: 'object', required: ['start'], properties: { start: { type: 'string', format: 'date-time' } } } },
+  }, async (request, reply) => {
+    if (!baseTimeZone) return reply.code(409).send({ code: 'calendar-not-ready' });
+    const meetingType = meetingTypes.find(type => type.id === request.body?.meetingTypeId);
+    if (!meetingType) return reply.code(404).send({ message: 'Unknown meeting type.' });
+    const { start, title, description } = request.body;
+    const errors = validateMeetingDetails(request.body);
+    if (errors.title || errors.description) return reply.code(400).send({ message: errors.title ?? errors.description });
+    const currentTime = now();
+    const instant = Date.parse(start);
+    if (request.validationError || !Number.isFinite(instant)) return reply.code(400).send({ message: 'Invalid start time.' });
+    if (instant < currentTime.getTime()) return reply.code(409).send({ code: 'start-in-past' });
+    const interval = bookingWindow(baseTimeZone, currentTime, meetingType.durationMinutes).intervalAt(instant);
+    // Date.parse truncates subseconds to milliseconds, but a quarter-hour has no fractional seconds.
+    if (!interval || /\.0*[1-9]/.test(start)) return reply.code(400).send({ message: 'Choose a start within the bookable times.' });
+    // Check and insert together, with no await between them, on the shared in-memory calendar.
+    if (bookings.some(booking => overlaps(interval, booking))) return reply.code(409).send({ code: 'overlapping-booking' });
+    bookings.push({ ...interval, title, description, meetingTypeId: meetingType.id });
+    return reply.code(201).send({ ...interval, baseTimeZone });
   });
   app.get('/api/meeting-types', async () => meetingTypes);
   app.get('/api/upcoming-meetings', async (_request, reply) => {

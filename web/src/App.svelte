@@ -3,6 +3,7 @@
   import { ArrowLeft, ArrowRight, CalendarDays } from '@lucide/svelte';
   import { Badge } from '$lib/components/ui/badge';
   import OwnerCalendar from './lib/OwnerCalendar.svelte';
+  import VisitorBooking from './lib/VisitorBooking.svelte';
   import { getHealth } from './sdk';
 
   const destinations = [
@@ -15,7 +16,6 @@
       path: '/booking',
       label: 'Go as a visitor',
       title: 'Book a meeting',
-      description: 'You’ll be able to choose an available time and book a call here.',
     },
   ];
   const path = globalThis.location.pathname.replace(/\/$/, '');
@@ -40,16 +40,18 @@
 </svelte:head>
 
 <main class="grid min-h-svh place-items-center bg-stone-50 px-4 py-10 text-stone-950">
-  <section class="w-full {destination?.path === '/owner' ? 'max-w-5xl' : 'max-w-xl'} rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-12">
+  <section class="w-full {destination ? 'max-w-5xl' : 'max-w-xl'} rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-12">
     <div class="mb-8 inline-flex rounded-2xl bg-teal-50 p-3 text-teal-800">
       <CalendarDays size={32} aria-hidden="true" />
     </div>
     <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">{destination?.title ?? 'Call Calendar'}</h1>
     {#if destination?.path === '/owner'}
       <OwnerCalendar />
+    {:else if destination?.path === '/booking'}
+      <VisitorBooking />
     {:else}
       <p class="mt-4 text-lg leading-relaxed text-stone-600">
-        {destination?.description ?? 'The calendar owner shares available meeting times so visitors can choose a time to call.'}
+        The calendar owner shares available meeting times so visitors can choose a time to call.
       </p>
     {/if}
     {#if destination}
