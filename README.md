@@ -56,6 +56,22 @@ Use Conventional Commits for new commits. Write `type: description` or add a sco
 
 Use `feat` for features and `fix` for bug fixes. Other accepted types are `build`, `chore`, `ci`, `docs`, `perf`, `refactor`, `revert`, `style`, and `test`. The hk commit-message hook checks the message locally. The full quality gate checks non-merge commits whose tree contains the hook.
 
+## Releases
+
+Before enabling Release Please on `main`, add the Actions repository secret `RELEASE_PLEASE_TOKEN` under **Settings → Secrets and variables → Actions**. Use a fine-grained personal access token restricted to this repository, with read and write access to **Contents** (release branch, tags and releases), **Pull requests** (release PR), and **Issues** (labels). The token lets release PR creation and updates trigger the existing Quality gates workflow automatically. Only the release job receives it.
+
+On each push to `main`, Release Please uses Conventional Commits to open or update one release PR for the root Node package. The starting version is `0.1.0`. Review the proposed version in `package.json`, `package-lock.json`, and `.release-please-manifest.json`, and read the release notes in `CHANGELOG.md`.
+
+Before merging, verify that Quality gates succeeded for the latest release PR commit. From the checkout, set `pr` to the release PR number and run:
+
+```sh
+head_sha=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
+gh run list --workflow quality.yml --event pull_request --commit "$head_sha" --limit 1 \
+  --json headSha,status,conclusion,url
+```
+
+Merge when the returned SHA matches the current PR head and the run shows `completed` and `success`. An empty list means a matching run has yet to appear. Merging the release PR triggers Release Please to tag the reviewed version (for example, `v0.1.1`) and publish its changelog entry as a GitHub Release. The npm package stays private.
+
 ## Usage
 
 Run `mise run dev` to start Fastify and Vite as background daemons. Open the local URL printed by Vite. Mise assigns ports per checkout so multiple worktrees can run at once. The main page displays the API connection status and introduces Call Calendar. Choose **Go as a calendar owner** to see the meeting types and durations, or **Go as a visitor** to open the booking page.
