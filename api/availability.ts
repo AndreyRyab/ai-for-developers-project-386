@@ -1,9 +1,15 @@
-import type { AvailabilityDay, VisitorAvailability } from '../web/src/sdk/types.gen.ts';
+import type { AvailabilityDay, TimeInterval, VisitorAvailability } from '../web/src/sdk/types.gen.ts';
 
 const minute = 60_000;
 const quarterHour = 15 * minute;
 
-export function visitorAvailability(baseTimeZone: string, now: Date, durationMinutes: number): VisitorAvailability {
+export function overlaps(first: TimeInterval, second: TimeInterval) {
+  return Date.parse(first.start) < Date.parse(second.end) && Date.parse(second.start) < Date.parse(first.end);
+}
+
+export function visitorAvailability(
+  baseTimeZone: string, now: Date, durationMinutes: number, bookings: TimeInterval[] = [],
+): VisitorAvailability {
   const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: baseTimeZone });
   const localTime = new Intl.DateTimeFormat('en-GB', { timeZone: baseTimeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const today = localDate.format(now);
@@ -11,6 +17,20 @@ export function visitorAvailability(baseTimeZone: string, now: Date, durationMin
   lastDate.setUTCDate(lastDate.getUTCDate() + 13);
   const last = lastDate.toISOString().slice(0, 10);
   const days = new Map<string, AvailabilityDay>();
+  function dayFor(date: string) {
+    let day = days.get(date);
+    if (!day) {
+      day = { date, slots: [], occupied: [] };
+      days.set(date, day);
+    }
+    return day;
+  }
+
+  for (const { start, end } of bookings) {
+    if (Date.parse(end) <= now.getTime()) continue;
+    const date = localDate.format(Date.parse(start));
+    if (date >= today && date <= last) dayFor(date).occupied.push({ start, end });
+  }
   // Walk real instants so a change of UTC offset within the window is reflected in each slot.
   for (let start = Math.ceil(now.getTime() / quarterHour) * quarterHour; ; start += quarterHour) {
     const date = localDate.format(start);
@@ -20,12 +40,10 @@ export function visitorAvailability(baseTimeZone: string, now: Date, durationMin
     const [hour, minutes] = localTime.format(start).split(':').map(Number);
     const localMinutes = hour * 60 + minutes;
     if (localMinutes < 9 * 60 || localMinutes + durationMinutes > 18 * 60) continue;
-    let day = days.get(date);
-    if (!day) {
-      day = { date, slots: [], occupied: [] };
-      days.set(date, day);
-    }
-    day.slots.push({ start: new Date(start).toISOString(), end: new Date(start + durationMinutes * minute).toISOString() });
+    const day = dayFor(date);
+    const interval = { start: new Date(start).toISOString(), end: new Date(start + durationMinutes * minute).toISOString() };
+    if (!day.occupied.some(booking => overlaps(interval, booking))) day.slots.push(interval);
   }
-  return { baseTimeZone, days: [...days.values()] };
+  for (const day of days.values()) day.occupied.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  return { baseTimeZone, days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)) };
 }

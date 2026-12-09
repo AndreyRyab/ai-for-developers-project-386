@@ -1,0 +1,61 @@
+import { expect, it } from 'vitest';
+import { createApp } from '../../../api/app.ts';
+import { openOwnerPage, withCalendarBrowser } from '../../../tests/browser.ts';
+
+it('leaves a slot available during entry and shows other visitors only its occupied interval after confirmation', async () => {
+  const now = new Date('2026-12-07T07:59:00Z');
+  await withCalendarBrowser(createApp({ now: () => now }), async (browser, home) => {
+    const owner = await browser.newPage({ timezoneId: 'Europe/Belgrade' });
+    await openOwnerPage(owner, home);
+    await owner.getByText(/Working hours:.*Europe\/Belgrade/).waitFor();
+    const first = await browser.newPage({ timezoneId: 'Europe/London' });
+    const second = await browser.newPage({ timezoneId: 'Europe/London' });
+
+    const date = 'Monday, December 7';
+    await first.goto(home);
+    await first.getByRole('link', { name: 'Go as a visitor' }).click();
+    await first.getByRole('combobox').selectOption('long-session');
+    const firstDay = first.getByRole('list', { name: date });
+    await firstDay.getByRole('button', { name: '09:00', exact: true }).click();
+    const dialog = first.getByRole('dialog');
+    expect(await dialog.innerText()).toContain('Long session');
+    expect(await dialog.innerText()).toContain(date);
+    expect(await dialog.innerText()).toContain('09:00–09:30');
+    expect(await dialog.innerText()).toContain('Europe/Belgrade');
+    const title = dialog.getByRole('textbox', { name: 'Title' });
+    const description = dialog.getByRole('textbox', { name: 'Description' });
+    expect(await title.inputValue()).toBe('');
+    expect(await description.inputValue()).toBe('');
+    const confirm = dialog.getByRole('button', { name: 'Confirm booking' });
+    await confirm.click();
+    expect(await dialog.getByText('Enter a title.').isVisible()).toBe(true);
+    expect(await dialog.getByText('Enter a description.').isVisible()).toBe(true);
+    await title.fill('   ');
+    await description.fill('   ');
+    await confirm.click();
+    expect(await title.getAttribute('aria-invalid')).toBe('true');
+    expect(await description.getAttribute('aria-invalid')).toBe('true');
+    await title.fill('Private portfolio');
+    await description.fill('Draft budget');
+
+    await second.goto(home);
+    await second.getByRole('link', { name: 'Go as a visitor' }).click();
+    const secondDay = second.getByRole('list', { name: date });
+    await secondDay.getByRole('button', { name: '09:15', exact: true }).click();
+    expect(await second.getByRole('dialog').isVisible()).toBe(true);
+    await confirm.click();
+    const success = first.getByRole('status').filter({ hasText: 'Booking confirmed' });
+    await success.waitFor();
+    expect(await success.innerText()).toContain(date);
+    expect(await success.innerText()).toContain('09:00–09:30');
+    expect(await success.innerText()).toContain('Europe/Belgrade');
+    expect(await dialog.isVisible()).toBe(false);
+    expect(await first.getByRole('combobox').inputValue()).toBe('long-session');
+    await firstDay.getByText(/Occupied.*09:00–09:30/).waitFor();
+    await second.reload();
+    await secondDay.getByText(/Occupied.*09:00–09:30/).waitFor();
+    expect(await secondDay.getByRole('button', { name: '09:15', exact: true }).count()).toBe(0);
+    expect(await secondDay.getByRole('button', { name: '09:30', exact: true }).isVisible()).toBe(true);
+    expect(await second.locator('main').innerText()).not.toMatch(/Private portfolio|Draft budget/);
+  });
+}, 30000);

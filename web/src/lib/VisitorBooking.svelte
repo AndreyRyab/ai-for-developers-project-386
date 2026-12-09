@@ -1,7 +1,10 @@
 <script lang="ts">
-  import { getAvailability, listMeetingTypes } from '../sdk';
+  import { getAvailability, listMeetingTypes, type BookingConfirmation } from '../sdk';
   import VisitorDays from './VisitorDays.svelte';
+  import BookingDialog from './BookingDialog.svelte';
 
+  let dialog: BookingDialog;
+  let confirmation = $state<BookingConfirmation>();
   let meetingTypeId = $state('short-session');
   const initialAvailability = getAvailability({ query: { meetingTypeId: 'short-session' } });
   let availability = $state(initialAvailability);
@@ -22,7 +25,7 @@
     <select
       id="meeting-type"
       value={meetingTypeId}
-      onchange={(event) => { meetingTypeId = event.currentTarget.value; refresh(); }}
+      onchange={(event) => { meetingTypeId = event.currentTarget.value; confirmation = undefined; refresh(); }}
       class="mt-2 rounded-lg border border-stone-300 bg-white px-3 py-2"
     >
       {#each types as type (type.id)}
@@ -34,13 +37,18 @@
     <p class="mt-4 text-stone-600" role="status">Loading available times…</p>
   {:then result}
     {#if result.data}
+      {@const selectedType = types.find(type => type.id === meetingTypeId)}
+      {@const baseTimeZone = result.data.baseTimeZone}
       <section aria-labelledby="available-times">
         <h2 id="available-times" class="mt-8 text-2xl font-semibold">Available times</h2>
         <p class="mt-1 text-stone-600">Time zone: <strong>{result.data.baseTimeZone}</strong></p>
         {#if !result.data.days.some(day => day.slots.length > 0)}
           <p class="mt-4 text-stone-600" role="status">No times available for this meeting type in the next 14 days.</p>
         {/if}
-        <VisitorDays days={result.data.days} baseTimeZone={result.data.baseTimeZone} />
+        {#if selectedType}
+          <VisitorDays days={result.data.days} {baseTimeZone} {confirmation}
+            onSelect={slot => dialog.open(selectedType, slot, baseTimeZone)} />
+        {/if}
       </section>
     {:else if result.response?.status === 409}
       <p class="mt-4 text-stone-600" role="status">{result.error?.message}</p>
@@ -51,3 +59,5 @@
 {:catch}
   <p class="mt-4 text-red-700" role="alert">Could not load available times. Reload this page to try again.</p>
 {/await}
+
+<BookingDialog bind:this={dialog} onconfirmed={booking => { confirmation = booking; refresh(); }} />
