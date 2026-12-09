@@ -62,6 +62,8 @@ Before enabling Release Please on `main`, add the Actions repository secret `REL
 
 On each push to `main`, Release Please uses Conventional Commits to open or update one release PR for the root Node package. The starting version is `0.1.0`. Review the proposed version in `package.json`, `package-lock.json`, and `.release-please-manifest.json`, and read the release notes in `CHANGELOG.md`.
 
+The repository allows only rebase merges, so each Conventional Commit reaches `main` once. A merge commit would carry the PR title in its body, and Release Please would list a Conventional PR title as a second changelog entry.
+
 Before merging, verify that Quality gates succeeded for the latest release PR commit. From the checkout, set `pr` to the release PR number and run:
 
 ```sh
