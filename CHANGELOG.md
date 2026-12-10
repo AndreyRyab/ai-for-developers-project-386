@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/AndreyRyab/ai-for-developers-project-386/compare/v0.3.0...v0.4.0) (2026-12-10)
+
+
+### Features
+
+* **api:** serve the web app and accept a configured time zone ([12add97](https://github.com/AndreyRyab/ai-for-developers-project-386/commit/12add971b611330ee84744f66f8d53ba138bc386))
+
 ## [0.3.0](https://github.com/AndreyRyab/ai-for-developers-project-386/compare/v0.2.0...v0.3.0) (2026-12-09)
 
 
