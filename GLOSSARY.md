@@ -14,4 +14,4 @@ A calendar owner offers meeting times that visitors can book.
 
 **Booking** — A confirmed meeting between a **visitor** and the **calendar owner**. It occupies the interval from its start through the duration of its **meeting type** and carries the title and description entered by the **visitor**.
 
-**Base time zone** — The calendar’s time zone, established on the first visit by the **calendar owner**. It determines working hours and the dates and times shown to **visitors**.
+**Base time zone** — The calendar’s time zone, set by the deployment or, if it sets none, established on the first visit by the **calendar owner**. It determines working hours and the dates and times shown to **visitors**.

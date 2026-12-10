@@ -42,7 +42,7 @@ model CalendarError {
   message: string;
 }
 
-/** On the first owner visit, store the device time zone. Every visit returns the original base time zone. */
+/** On the first owner visit, store the device time zone unless the deployment configured one. Every visit returns the original base time zone. */
 @tag("Calendar")
 @route("/calendar")
 @put
@@ -131,7 +131,7 @@ model ScheduleDay {
 @maxItems(14)
 model UpcomingSchedule is Array<ScheduleDay>;
 
-/** Lists upcoming meetings for today and the following 13 dates in the base time zone. Returns 409 until the owner's first visit establishes that zone. */
+/** Lists upcoming meetings for today and the following 13 dates in the base time zone. Returns 409 until the deployment or the owner's first visit establishes that zone. */
 @tag("Calendar")
 @route("/upcoming-meetings")
 @get
@@ -170,7 +170,7 @@ model VisitorAvailability {
   days: AvailabilityDay[];
 }
 
-/** Lists slots for the selected meeting type and occupied intervals. Returns 409 until the owner initializes the calendar. Reading availability creates no hold. */
+/** Lists slots for the selected meeting type and occupied intervals. Returns 409 until the deployment or the owner's first visit establishes the base time zone. Reading availability creates no hold. */
 @tag("Bookings")
 @route("/availability")
 @get

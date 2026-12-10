@@ -1,5 +1,7 @@
+import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
+import { extname } from 'node:path';
 import type { NewBooking, NewMeetingType, UpcomingMeeting } from '../web/src/sdk/types.gen.ts';
 import { validateMeetingDetails, validateMeetingType } from '../shared/meeting-type.ts';
 import { bookingWindow, overlaps, visitorAvailability } from './availability.ts';
@@ -18,11 +20,27 @@ function isIanaTimeZone(value: unknown): value is string {
 interface CalendarOptions {
   now?: () => Date;
   bookings?: (UpcomingMeeting & Partial<Pick<NewBooking, 'description' | 'meetingTypeId'>>)[];
+  /** Sets the calendar’s time zone up front, so visitors can book before the owner’s first visit. */
+  baseTimeZone?: string;
+  /** The absolute path of the built web app. Without it, the server answers API requests only. */
+  webRoot?: string;
 }
 
-export function createApp({ now = () => new Date(), bookings = [] }: CalendarOptions = {}) {
+export function createApp({ now = () => new Date(), bookings = [], baseTimeZone, webRoot }: CalendarOptions = {}) {
+  if (baseTimeZone !== undefined && !isIanaTimeZone(baseTimeZone)) {
+    throw new Error(`Unknown calendar time zone: ${baseTimeZone}`);
+  }
   const app = Fastify();
-  let baseTimeZone: string | undefined;
+  if (webRoot) {
+    app.register(fastifyStatic, { root: webRoot });
+    // The web app picks its page from the URL, so page paths all load index.html.
+    app.setNotFoundHandler((request, reply) => {
+      const path = request.url.split('?', 1)[0];
+      const isPage = ['GET', 'HEAD'].includes(request.method) && !/^\/api(\/|$)/.test(path) && !extname(path);
+      if (isPage) return reply.sendFile('index.html');
+      return reply.code(404).send({ statusCode: 404, error: 'Not Found', message: `Route ${request.method}:${path} not found` });
+    });
+  }
   const meetingTypes = [
     { id: 'short-session', title: 'Short session', description: 'A short meeting.', durationMinutes: 15 },
     { id: 'long-session', title: 'Long session', description: 'A longer meeting.', durationMinutes: 30 },

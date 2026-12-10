@@ -19,7 +19,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Lists slots for the selected meeting type and occupied intervals. Returns 409 until the owner initializes the calendar. Reading availability creates no hold.
+ * Lists slots for the selected meeting type and occupied intervals. Returns 409 until the deployment or the owner's first visit establishes the base time zone. Reading availability creates no hold.
  */
 export const getAvailability = <ThrowOnError extends boolean = false>(options: Options<GetAvailabilityData, ThrowOnError>): RequestResult<GetAvailabilityResponses, GetAvailabilityErrors, ThrowOnError> => (options.client ?? client).get<GetAvailabilityResponses, GetAvailabilityErrors, ThrowOnError>({ url: '/api/availability', ...options });
 
@@ -36,7 +36,7 @@ export const confirmBooking = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * On the first owner visit, store the device time zone. Every visit returns the original base time zone.
+ * On the first owner visit, store the device time zone unless the deployment configured one. Every visit returns the original base time zone.
  */
 export const initializeCalendar = <ThrowOnError extends boolean = false>(options: Options<InitializeCalendarData, ThrowOnError>): RequestResult<InitializeCalendarResponses, InitializeCalendarErrors, ThrowOnError> => (options.client ?? client).put<InitializeCalendarResponses, InitializeCalendarErrors, ThrowOnError>({
     url: '/api/calendar',
@@ -70,6 +70,6 @@ export const createMeetingType = <ThrowOnError extends boolean = false>(options:
 });
 
 /**
- * Lists upcoming meetings for today and the following 13 dates in the base time zone. Returns 409 until the owner's first visit establishes that zone.
+ * Lists upcoming meetings for today and the following 13 dates in the base time zone. Returns 409 until the deployment or the owner's first visit establishes that zone.
  */
 export const listUpcomingMeetings = <ThrowOnError extends boolean = false>(options?: Options<ListUpcomingMeetingsData, ThrowOnError>): RequestResult<ListUpcomingMeetingsResponses, ListUpcomingMeetingsErrors, ThrowOnError> => (options?.client ?? client).get<ListUpcomingMeetingsResponses, ListUpcomingMeetingsErrors, ThrowOnError>({ url: '/api/upcoming-meetings', ...options });

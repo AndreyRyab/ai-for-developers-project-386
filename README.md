@@ -21,7 +21,7 @@ Every meeting type requires a title, description, and duration.
 
 ### Calendar owner
 
-The owner is available Monday through Friday, 09:00–18:00. On the owner’s first visit, the calendar adopts their device’s time zone and keeps it when they travel. Both the working hours and the calendar’s time zone are fixed for this release. The owner can add meeting types and view upcoming meetings for today and the following 13 days.
+The owner is available Monday through Friday, 09:00–18:00. Set the `CALENDAR_TIME_ZONE` environment variable to an IANA time zone to fix the calendar’s time zone at startup. The Docker image sets it to `Europe/Belgrade`. Without it, the calendar adopts the owner’s device time zone on their first visit. Either way, it keeps that zone when they travel. Both the working hours and the calendar’s time zone are fixed for this release. The owner can add meeting types and view upcoming meetings for today and the following 13 days.
 
 ### Booking a meeting
 
@@ -101,7 +101,7 @@ The Quality gates workflow runs the same command on pull requests, pushes to `ma
 
 ### Scenario 2 — A visitor books a slot
 
-1. Choose **Go as a visitor**. Once the owner has opened the calendar for the first time, the page shows slots for **Short session**, grouped by date. Choose another meeting type to see the times that fit its duration.
+1. Choose **Go as a visitor**. Once the calendar has a time zone, the page shows slots for **Short session**, grouped by date. Choose another meeting type to see the times that fit its duration.
 2. Choose a slot. The dialog shows the meeting type, date, start and end times, and calendar time zone.
 3. Enter a title and description, then confirm. If the start time has passed or another visitor booked an overlapping interval, choose a new slot. The form keeps your text.
 4. After confirmation, the page stays on the selected date and meeting type. The confirmation shows the booked date, time range, and time zone. Other visitors see the interval as **Occupied**. Your title and description stay private.
