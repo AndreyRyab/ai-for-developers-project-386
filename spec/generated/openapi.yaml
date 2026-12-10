@@ -12,7 +12,7 @@ paths:
   /api/availability:
     get:
       operationId: getAvailability
-      description: Lists slots for the selected meeting type and occupied intervals. Returns 409 until the owner initializes the calendar. Reading availability creates no hold.
+      description: Lists slots for the selected meeting type and occupied intervals. Returns 409 until the deployment or the owner's first visit establishes the base time zone. Reading availability creates no hold.
       parameters:
         - name: meetingTypeId
           in: query
@@ -84,7 +84,7 @@ paths:
   /api/calendar:
     put:
       operationId: initializeCalendar
-      description: On the first owner visit, store the device time zone. Every visit returns the original base time zone.
+      description: On the first owner visit, store the device time zone unless the deployment configured one. Every visit returns the original base time zone.
       parameters: []
       responses:
         '200':
@@ -169,7 +169,7 @@ paths:
   /api/upcoming-meetings:
     get:
       operationId: listUpcomingMeetings
-      description: Lists upcoming meetings for today and the following 13 dates in the base time zone. Returns 409 until the owner's first visit establishes that zone.
+      description: Lists upcoming meetings for today and the following 13 dates in the base time zone. Returns 409 until the deployment or the owner's first visit establishes that zone.
       parameters: []
       responses:
         '200':

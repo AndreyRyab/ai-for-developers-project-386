@@ -40,3 +40,27 @@ it('rejects invalid device zones and still lets the first valid visit establish 
     await app.close();
   }
 });
+
+it('opens a calendar with a configured time zone to visitors before the owner’s first visit', async () => {
+  const app = createApp({ baseTimeZone: 'Europe/Belgrade' });
+  try {
+    const address = await app.listen({ host: '127.0.0.1', port: 0 });
+    const availability = await fetch(`${address}/api/availability?meetingTypeId=short-session`);
+    expect(availability.status).toBe(200);
+    expect(await availability.json()).toMatchObject({ baseTimeZone: 'Europe/Belgrade' });
+
+    const visit = await fetch(`${address}/api/calendar`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceTimeZone: 'Asia/Tokyo' }),
+    });
+    expect(visit.status).toBe(200);
+    expect(await visit.json()).toEqual({ baseTimeZone: 'Europe/Belgrade' });
+  } finally {
+    await app.close();
+  }
+});
+
+it('refuses to start with an unknown configured time zone', () => {
+  expect(() => createApp({ baseTimeZone: 'Europe/Missing' })).toThrow('Unknown calendar time zone: Europe/Missing');
+});
