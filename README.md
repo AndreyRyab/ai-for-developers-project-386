@@ -4,11 +4,19 @@
 
 Build a calendar booking service with AI as part of Hexlet's [AI for Developers course](https://ru.hexlet.io/programs/ai-for-developers). See the [demo of the expected behavior](https://files.hexlet.app/a/2ipc5m).
 
+**Live app: [call-calendar-sd42.onrender.com](https://call-calendar-sd42.onrender.com)**
+
+The app runs on Render's free plan, which stops it after 15 minutes without traffic. The next visit starts it again and can take about a minute. [Each restart resets the data](#data-resets).
+
 ## About the service
 
 This is a minimal online booking service. For reference, see [Cal.com](https://cal.com/).
 
 The calendar has one owner. The current version has no user roles, profiles, or integrations with external calendars. Booking data stays in process memory, so no database is required.
+
+### Data resets
+
+**All data resets whenever the app restarts.** This includes every deploy and each time Render stops the idle app. Bookings and meeting types added by the owner are deleted, and the two default meeting types return. The calendar's time zone returns to `CALENDAR_TIME_ZONE`, if set.
 
 ### Meeting types
 
@@ -90,6 +98,36 @@ Run `mise run dev` to start Fastify and Vite as background daemons. Open the loc
 | `mise exec -- npx shadcn-svelte add <component>` | Add a UI component to `web/src/lib/components/ui/` from the repository root. |
 
 The Quality gates workflow runs the same command on pull requests, pushes to `main`, and every Monday. The OSV scan requires network access and includes development dependencies from `package-lock.json`. The generation check uses a temporary directory and compares both generated outputs with the working tree.
+
+## Run with Docker
+
+The image contains the API and the built web app, and it needs no database or other services. From the repository root, run:
+
+```bash
+docker build -t call-calendar .
+docker run --rm -e PORT=8080 -p 8080:8080 call-calendar
+```
+
+Open <http://localhost:8080>.
+
+| Variable | Default in the image | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | The port the app listens on. |
+| `CALENDAR_TIME_ZONE` | `Europe/Belgrade` | The calendar's IANA time zone. |
+| `HOST` | `0.0.0.0` | The address the app listens on. |
+
+## Deployment
+
+Render builds the `Dockerfile` using the settings in `render.yaml`. It deploys each push to `main` after the CI checks pass. To deploy your own copy, choose **New → Blueprint** in the [Render Dashboard](https://dashboard.render.com) and select your fork.
+
+### Render MCP server
+
+`.mcp.json` connects Claude Code to [Render's MCP server](https://render.com/docs/mcp-server), so you can ask about deploys and logs. Sign-in uses OAuth, and the file contains no key.
+
+1. Run `claude` in the repository and approve the `render` server.
+2. Enter `/mcp`, select `render`, and sign in to Render in your browser.
+
+The server can change environment variables and trigger deploys, so review each action before approving it. Keep API keys and tokens out of `.mcp.json`.
 
 ## Planned booking scenarios
 
