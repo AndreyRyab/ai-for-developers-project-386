@@ -1,0 +1,11 @@
+# Send only what the Dockerfile copies.
+*
+!package.json
+!package-lock.json
+!api/
+!shared/
+!web/
+web/dist/
+**/*.test.ts
+**/node_modules/
+**/.env*
